@@ -1,0 +1,219 @@
+import { MouseEvent, useState } from 'react';
+import {
+  motion,
+  AnimatePresence,
+  useMotionValue,
+  useSpring,
+  useTransform,
+} from 'motion/react';
+import { Maximize2, X, ShieldCheck } from 'lucide-react';
+import { CERTIFICATES, CertificateItem } from '../data/portfolioData';
+import { AnimatedCounter } from './AnimatedCounter';
+import { ScrambleText } from './ScrambleText';
+import { useTheme } from '../context/ThemeContext';
+
+interface TiltCertificateCardProps {
+  cert: CertificateItem;
+  index: number;
+  isDark: boolean;
+  onOpen: (cert: CertificateItem) => void;
+}
+
+function TiltCertificateCard({ cert, index, isDark, onOpen }: TiltCertificateCardProps) {
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+
+  const rotateX = useSpring(useTransform(y, [-0.5, 0.5], [5, -5]), { stiffness: 320, damping: 32 });
+  const rotateY = useSpring(useTransform(x, [-0.5, 0.5], [-5, 5]), { stiffness: 320, damping: 32 });
+
+  const certColor = isDark ? cert.accent : cert.lightAccent;
+
+  function handleMouseMove(e: MouseEvent<HTMLElement>) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    x.set((e.clientX - rect.left) / rect.width - 0.5);
+    y.set((e.clientY - rect.top) / rect.height - 0.5);
+  }
+
+  function handleMouseLeave() {
+    x.set(0);
+    y.set(0);
+  }
+
+  return (
+    <motion.article
+      initial={{ opacity: 0, y: 18 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.2 }}
+      transition={{ duration: 0.5, delay: index * 0.06, ease: [0.22, 1, 0.36, 1] }}
+      style={{ rotateX, rotateY, transformPerspective: 1000 }}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      onClick={() => onOpen(cert)}
+      className="hairline-card rounded-2xl p-3 flex flex-col justify-between cursor-pointer group"
+    >
+      <div className="relative aspect-[16/11] rounded-xl overflow-hidden bg-white border border-[var(--border-hairline)]">
+        <img
+          src={cert.image}
+          alt={cert.title}
+          loading="lazy"
+          className="w-full h-full object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-end p-3">
+          <span className="inline-flex items-center gap-1.5 text-xs font-mono text-white">
+            <Maximize2 className="w-3.5 h-3.5" style={{ color: certColor }} />
+            Inspect Credential
+          </span>
+        </div>
+        <span
+          className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-md bg-[#0B0D12]/85 text-[11px] font-mono font-semibold border border-white/15"
+          style={{ color: cert.accent }}
+        >
+          {cert.badge}
+        </span>
+      </div>
+
+      <div className="p-3 pt-4 flex-1 flex flex-col justify-between gap-4">
+        <div>
+          <p className="text-[11px] font-mono font-semibold mb-1.5" style={{ color: certColor }}>
+            {cert.issuer}
+          </p>
+          <h3 className="font-display text-base font-bold text-[var(--text-primary)] leading-snug mb-2 group-hover:text-[var(--accent-primary)] transition-colors">
+            {cert.title}
+          </h3>
+          <p className="text-xs text-[var(--text-secondary)] leading-[1.6] mb-3">
+            {cert.scoreOrDetails}
+          </p>
+
+          {cert.badge.includes('%') && (
+            <div className="space-y-1.5">
+              <div className="flex justify-between text-[11px] font-mono text-[var(--text-muted)]">
+                <span>Consolidated Score</span>
+                <span className="font-semibold" style={{ color: certColor }}>
+                  <AnimatedCounter
+                    value={parseInt(cert.badge.replace(/\D/g, ''), 10) || 0}
+                    suffix="%"
+                  />
+                </span>
+              </div>
+              <div className="h-1.5 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
+                <motion.div
+                  initial={{ width: 0 }}
+                  whileInView={{
+                    width: `${parseInt(cert.badge.replace(/\D/g, ''), 10) || 100}%`,
+                  }}
+                  viewport={{ once: true, amount: 0.4 }}
+                  transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+                  className="h-full rounded-full"
+                  style={{ backgroundColor: certColor }}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="pt-3 border-t border-[var(--border-hairline)] flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)]">
+          <span className="flex items-center gap-1.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-[var(--status-success)]" />
+            Verified
+          </span>
+          <span>{cert.date}</span>
+        </div>
+      </div>
+    </motion.article>
+  );
+}
+
+export function CertificationsSection() {
+  const { isDark } = useTheme();
+  const [selectedCert, setSelectedCert] = useState<CertificateItem | null>(null);
+
+  return (
+    <section
+      id="certifications"
+      className="relative py-24 sm:py-28 px-4 sm:px-6 border-b border-[var(--border-hairline)]"
+    >
+      <div className="mx-auto max-w-6xl">
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12"
+        >
+          <div>
+            <p className="font-mono text-xs uppercase tracking-[0.22em] text-[var(--accent-primary)] mb-3">
+              <ScrambleText text="05 // CREDENTIALS" />
+            </p>
+            <h2 className="font-display text-3xl sm:text-4xl font-bold text-[var(--text-primary)]">
+              Certifications &amp; Simulations
+            </h2>
+          </div>
+          <p className="text-sm text-[var(--text-muted)] max-w-[40ch]">
+            Select any certificate to inspect the full verified document.
+          </p>
+        </motion.div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {CERTIFICATES.map((cert, index) => (
+            <TiltCertificateCard
+              key={cert.id}
+              cert={cert}
+              index={index}
+              isDark={isDark}
+              onOpen={setSelectedCert}
+            />
+          ))}
+        </div>
+      </div>
+
+      <AnimatePresence>
+        {selectedCert && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => setSelectedCert(null)}
+            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 35, mass: 1 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-4xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-2xl p-4 sm:p-6"
+            >
+              <div className="flex items-start justify-between gap-4 mb-4 pb-3 border-b border-[var(--border-hairline)]">
+                <div>
+                  <span className="text-xs font-mono text-[var(--accent-primary)]">
+                    {selectedCert.issuer} · {selectedCert.date}
+                  </span>
+                  <h3 className="font-display text-lg sm:text-xl font-bold text-[var(--text-primary)]">
+                    {selectedCert.title}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedCert(null)}
+                  className="p-2 rounded-lg border border-[var(--border-hairline)] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                  aria-label="Close certificate preview"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="rounded-xl overflow-hidden border border-[var(--border-hairline)] bg-white">
+                <img
+                  src={selectedCert.image}
+                  alt={selectedCert.title}
+                  className="w-full h-auto max-h-[72vh] object-contain mx-auto"
+                />
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </section>
+  );
+}

@@ -1,0 +1,432 @@
+import { MouseEvent, useMemo, useState } from 'react';
+import {
+  motion,
+  AnimatePresence,
+  useMotionValue,
+  useMotionTemplate,
+} from 'motion/react';
+import {
+  ExternalLink,
+  X,
+  CheckCircle2,
+  LayoutGrid,
+  List,
+  ArrowUpRight,
+} from 'lucide-react';
+import { PROJECTS, ProjectItem } from '../data/portfolioData';
+import { ScrambleText } from './ScrambleText';
+import { PhoneMockup678 } from './PhoneMockup678';
+
+const CATEGORIES = ['All', 'AI & Data', 'Web & Full-Stack', 'Mobile', 'IoT & Systems'] as const;
+
+const CATEGORY_COLOR_VAR: Record<ProjectItem['category'], string> = {
+  'AI & Data': 'var(--accent-ai)',
+  'Web & Full-Stack': 'var(--accent-web)',
+  Mobile: 'var(--accent-mobile)',
+  'IoT & Systems': 'var(--accent-iot)',
+};
+
+const STATUS_CLASSES: Record<ProjectItem['status'], string> = {
+  Implemented:
+    'text-[var(--status-success)] border-[var(--status-success)]/35 bg-[var(--status-success)]/10',
+  'Active Exploration':
+    'text-[var(--accent-ai)] border-[var(--accent-ai)]/35 bg-[var(--accent-ai)]/10',
+  Prototype:
+    'text-[var(--accent-web)] border-[var(--accent-web)]/35 bg-[var(--accent-web)]/10',
+  'In Development':
+    'text-[var(--accent-iot)] border-[var(--accent-iot)]/35 bg-[var(--accent-iot)]/10',
+  'Academic Project':
+    'text-[var(--accent-primary)] border-[var(--accent-primary)]/35 bg-[var(--accent-primary)]/10',
+  Concept:
+    'text-[var(--text-muted)] border-[var(--border-hairline)] bg-[var(--bg-subtle)]',
+};
+
+interface SpotlightCardProps {
+  project: ProjectItem;
+  index: number;
+  onSelect: (project: ProjectItem) => void;
+}
+
+function SpotlightProjectCard({ project, index, onSelect }: SpotlightCardProps) {
+  const mouseX = useMotionValue(-300);
+  const mouseY = useMotionValue(-300);
+  const domainColor = CATEGORY_COLOR_VAR[project.category];
+
+  const spotlight = useMotionTemplate`radial-gradient(320px circle at ${mouseX}px ${mouseY}px, rgba(59, 130, 246, 0.08), transparent 75%)`;
+
+  function handleMouseMove(e: MouseEvent<HTMLElement>) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    mouseX.set(e.clientX - rect.left);
+    mouseY.set(e.clientY - rect.top);
+  }
+
+  return (
+    <motion.article
+      layout
+      layoutId={`project-card-${project.id}`}
+      initial={{ opacity: 0, y: 16 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.15 }}
+      exit={{ opacity: 0, scale: 0.94 }}
+      transition={{ duration: 0.45, delay: (index % 3) * 0.05, ease: [0.22, 1, 0.36, 1] }}
+      onMouseMove={handleMouseMove}
+      onClick={() => onSelect(project)}
+      className="relative hairline-card rounded-2xl p-5 flex flex-col justify-between gap-5 cursor-pointer group overflow-hidden"
+    >
+      <motion.div
+        className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+        style={{ background: spotlight }}
+      />
+
+      <div className="relative z-10 space-y-4">
+        <div className="flex items-center justify-between gap-3 font-mono text-[11px]">
+          <span className={`px-2 py-0.5 rounded-md border ${STATUS_CLASSES[project.status]}`}>
+            {project.status}
+          </span>
+          <span style={{ color: domainColor }} className="font-medium">
+            {project.category}
+          </span>
+        </div>
+
+        {project.image && (
+          <motion.div
+            layoutId={`project-image-${project.id}`}
+            className="relative h-56 rounded-xl overflow-hidden bg-[var(--bg-subtle)] border border-[var(--border-hairline)] flex items-center justify-center py-3 px-4"
+          >
+            <div className="h-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]">
+              <PhoneMockup678
+                src={project.image}
+                alt={`${project.title} preview`}
+                size="sm"
+                className="h-full"
+              />
+            </div>
+          </motion.div>
+        )}
+
+        <div>
+          <h3 className="font-display text-lg font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors duration-200 mb-1">
+            {project.title}
+          </h3>
+          {project.subtitle && (
+            <p className="text-xs font-mono text-[var(--text-muted)] mb-2">{project.subtitle}</p>
+          )}
+          <p className="text-sm text-[var(--text-secondary)] leading-[1.6] line-clamp-3">
+            {project.summary}
+          </p>
+        </div>
+      </div>
+
+      <div className="relative z-10 space-y-4">
+        <div className="flex flex-wrap gap-1.5">
+          {project.technologies.slice(0, 4).map((tech) => (
+            <span
+              key={tech}
+              className="px-2 py-0.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[11px] font-mono text-[var(--text-muted)]"
+            >
+              {tech}
+            </span>
+          ))}
+          {project.technologies.length > 4 && (
+            <span className="px-1.5 py-0.5 text-[11px] font-mono text-[var(--text-muted)]">
+              +{project.technologies.length - 4}
+            </span>
+          )}
+        </div>
+
+        <div className="pt-3 border-t border-[var(--border-hairline)] flex items-center justify-between text-xs font-mono">
+          <span className="text-[var(--accent-primary)] font-medium">Details →</span>
+          {project.repoUrl && (
+            <a
+              href={project.repoUrl}
+              target="_blank"
+              rel="noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className="group/link flex items-center gap-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            >
+              Repo
+              <ExternalLink className="w-3 h-3 transition-transform duration-200 group-hover/link:translate-x-[2px] group-hover/link:-translate-y-[2px]" />
+            </a>
+          )}
+        </div>
+      </div>
+    </motion.article>
+  );
+}
+
+export function ProjectsSection() {
+  const [selectedCategory, setSelectedCategory] = useState<(typeof CATEGORIES)[number]>('All');
+  const [viewMode, setViewMode] = useState<'grid' | 'archive'>('grid');
+  const [hoveredArchiveId, setHoveredArchiveId] = useState<string | null>(null);
+  const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
+
+  const filteredProjects = useMemo(() => {
+    if (selectedCategory === 'All') return PROJECTS;
+    return PROJECTS.filter((p) => p.category === selectedCategory);
+  }, [selectedCategory]);
+
+  return (
+    <section
+      id="projects"
+      className="relative py-24 sm:py-28 px-4 sm:px-6 border-b border-[var(--border-hairline)]"
+    >
+      <div className="mx-auto max-w-6xl">
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10"
+        >
+          <div>
+            <p className="font-mono text-xs uppercase tracking-[0.22em] text-[var(--accent-primary)] mb-3">
+              <ScrambleText text="03 // SELECTED WORK" />
+            </p>
+            <h2 className="font-display text-3xl sm:text-4xl font-bold text-[var(--text-primary)]">
+              Projects &amp; Prototypes
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap gap-1 p-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]">
+              {CATEGORIES.map((category) => {
+                const active = category === selectedCategory;
+                return (
+                  <button
+                    key={category}
+                    type="button"
+                    onClick={() => setSelectedCategory(category)}
+                    className="relative px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors"
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="active-project-filter"
+                        transition={{ type: 'spring', stiffness: 400, damping: 35, mass: 1 }}
+                        className="absolute inset-0 rounded-lg bg-[var(--accent-primary)]"
+                      />
+                    )}
+                    <span
+                      className={`relative z-10 ${
+                        active
+                          ? 'text-white font-semibold'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {category}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex p-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]">
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                aria-label="Grid view"
+                className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                  viewMode === 'grid'
+                    ? 'bg-[var(--accent-primary)] text-white'
+                    : 'text-[var(--text-muted)]'
+                }`}
+              >
+                <LayoutGrid className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('archive')}
+                aria-label="Archive list view"
+                className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                  viewMode === 'archive'
+                    ? 'bg-[var(--accent-primary)] text-white'
+                    : 'text-[var(--text-muted)]'
+                }`}
+              >
+                <List className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </motion.div>
+
+        {viewMode === 'grid' ? (
+          <motion.div layout className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <AnimatePresence mode="popLayout">
+              {filteredProjects.map((project, index) => (
+                <SpotlightProjectCard
+                  key={project.id}
+                  project={project}
+                  index={index}
+                  onSelect={setActiveProject}
+                />
+              ))}
+            </AnimatePresence>
+          </motion.div>
+        ) : (
+          <div
+            onMouseLeave={() => setHoveredArchiveId(null)}
+            className="border-t border-b border-[var(--border-hairline)] divide-y divide-[var(--border-hairline)]"
+          >
+            {filteredProjects.map((project, idx) => {
+              const dimmed = hoveredArchiveId !== null && hoveredArchiveId !== project.id;
+              return (
+                <motion.div
+                  key={project.id}
+                  onMouseEnter={() => setHoveredArchiveId(project.id)}
+                  onClick={() => setActiveProject(project)}
+                  animate={{ opacity: dimmed ? 0.4 : 1 }}
+                  transition={{ duration: 0.2 }}
+                  className="py-5 px-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer"
+                >
+                  <div className="flex items-center gap-4">
+                    <span className="font-mono text-xs text-[var(--accent-primary)]">
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <div>
+                      <h3 className="font-display text-lg font-semibold text-[var(--text-primary)]">
+                        {project.title}
+                      </h3>
+                      <p className="text-xs font-mono text-[var(--text-muted)] line-clamp-1">
+                        {project.technologies.slice(0, 4).join(' · ')}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span
+                      className={`px-2 py-0.5 rounded-md border text-[11px] font-mono ${STATUS_CLASSES[project.status]}`}
+                    >
+                      {project.status}
+                    </span>
+                    <ArrowUpRight className="w-4 h-4 text-[var(--accent-primary)]" />
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <AnimatePresence>
+        {activeProject && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => setActiveProject(null)}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <motion.div
+              layoutId={`project-card-${activeProject.id}`}
+              transition={{ type: 'spring', stiffness: 400, damping: 35, mass: 1 }}
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full ${
+                activeProject.image ? 'max-w-4xl' : 'max-w-2xl'
+              } bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-2xl p-6 sm:p-8 max-h-[90vh] overflow-y-auto`}
+            >
+              <div className="flex items-start justify-between gap-4 mb-6 pb-4 border-b border-[var(--border-hairline)]">
+                <div>
+                  <span
+                    className={`inline-block px-2.5 py-0.5 rounded-md border text-[11px] font-mono mb-2 ${STATUS_CLASSES[activeProject.status]}`}
+                  >
+                    {activeProject.status} · {activeProject.category}
+                  </span>
+                  <h3 className="font-display text-2xl font-bold text-[var(--text-primary)]">
+                    {activeProject.title}
+                  </h3>
+                  {activeProject.subtitle && (
+                    <p className="text-sm font-mono text-[var(--text-muted)] mt-1">
+                      {activeProject.subtitle}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveProject(null)}
+                  className="p-2 rounded-lg border border-[var(--border-hairline)] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                  aria-label="Close modal"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div
+                className={`grid gap-7 ${
+                  activeProject.image ? 'grid-cols-1 md:grid-cols-12 items-start' : 'grid-cols-1'
+                }`}
+              >
+                {activeProject.image && (
+                  <motion.div
+                    layoutId={`project-image-${activeProject.id}`}
+                    className="md:col-span-5 flex justify-center"
+                  >
+                    <PhoneMockup678
+                      src={activeProject.image}
+                      alt={activeProject.title}
+                      size="md"
+                    />
+                  </motion.div>
+                )}
+
+                <div className={activeProject.image ? 'md:col-span-7' : ''}>
+                  <p className="text-[var(--text-secondary)] text-sm sm:text-base max-w-prose leading-[1.6] mb-6">
+                    {activeProject.summary}
+                  </p>
+
+                  <div className="mb-6">
+                    <h4 className="font-mono text-xs uppercase tracking-wider text-[var(--text-muted)] mb-3">
+                      Key Highlights
+                    </h4>
+                    <ul className="space-y-2">
+                      {activeProject.highlights.map((item) => (
+                        <li
+                          key={item}
+                          className="flex items-start gap-2.5 text-sm text-[var(--text-secondary)]"
+                        >
+                          <CheckCircle2 className="w-4 h-4 text-[var(--status-success)] shrink-0 mt-0.5" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="mb-6">
+                    <h4 className="font-mono text-xs uppercase tracking-wider text-[var(--text-muted)] mb-3">
+                      Stack
+                    </h4>
+                    <div className="flex flex-wrap gap-2">
+                      {activeProject.technologies.map((tech) => (
+                        <span
+                          key={tech}
+                          className="px-2.5 py-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-xs font-mono text-[var(--text-primary)]"
+                        >
+                          {tech}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {activeProject.note && (
+                    <p className="text-xs text-[var(--text-muted)] border-l-2 border-[var(--accent-primary)] pl-3 mb-5">
+                      {activeProject.note}
+                    </p>
+                  )}
+
+                  {activeProject.repoUrl && (
+                    <a
+                      href={activeProject.repoUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--accent-primary)] text-white font-semibold text-sm hover:bg-[var(--accent-primary-hover)] transition-colors"
+                    >
+                      GitHub Repository <ExternalLink className="w-4 h-4" />
+                    </a>
+                  )}
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </section>
+  );
+}

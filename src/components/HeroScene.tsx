@@ -1,0 +1,345 @@
+import { Component, MouseEvent, ReactNode, useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { ShaderGradientCanvas, ShaderGradient } from '@shadergradient/react';
+import { ArrowDown, ArrowUpRight, Palette } from 'lucide-react';
+import { PROFILE } from '../data/portfolioData';
+import { AnimatedCounter } from './AnimatedCounter';
+import { Magnetic } from './Magnetic';
+import { ScrambleText } from './ScrambleText';
+import { useTheme } from '../context/ThemeContext';
+
+const PRIMARY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+class CanvasErrorBoundary extends Component<
+  { children: ReactNode; isDark: boolean },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div
+          className={`absolute inset-0 ${
+            this.props.isDark ? 'bg-[#0B0D12]' : 'bg-[#F7F8FA]'
+          }`}
+        />
+      );
+    }
+    return this.props.children;
+  }
+}
+
+const ROTATING_DOMAINS = [
+  'AI & RAG Pipelines',
+  'Full-Stack React & TypeScript',
+  'Mobile & Expo Applications',
+  'ESP32 & IoT Automation',
+];
+
+const SHADER_THEMES = [
+  {
+    id: 'cobalt',
+    label: 'Cobalt & Slate',
+    dark: { color1: '#172A4D', color2: '#13161F', color3: '#0B0D12' },
+    light: { color1: '#D8E6FB', color2: '#EEF1F6', color3: '#F7F8FA' },
+  },
+  {
+    id: 'teal',
+    label: 'Nordic Teal',
+    dark: { color1: '#122E32', color2: '#13161F', color3: '#0B0D12' },
+    light: { color1: '#D2F0EC', color2: '#EEF1F6', color3: '#F7F8FA' },
+  },
+] as const;
+
+function SignatureStrokeSVG() {
+  return (
+    <svg
+      width="36"
+      height="18"
+      viewBox="0 0 44 22"
+      fill="none"
+      aria-hidden="true"
+      className="text-[var(--accent-primary)] shrink-0"
+    >
+      <motion.path
+        d="M3 4V14C3 17.5 5.5 19.5 9 19.5C12.5 19.5 15 17.5 15 14V4M24 4H34V14.5C34 17.5 31.5 19.5 28 19.5C25 19.5 23 18 22 15.5M38 18L42 4"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        initial={{ pathLength: 0, opacity: 0.4 }}
+        animate={{ pathLength: 1, opacity: 1 }}
+        transition={{ duration: 1.0, ease: PRIMARY_EASE }}
+      />
+    </svg>
+  );
+}
+
+export function HeroScene({ shaderSpeed = 0.25 }: { shaderSpeed?: number }) {
+  const { isDark } = useTheme();
+  const [domainIndex, setDomainIndex] = useState(0);
+  const [themeIndex, setThemeIndex] = useState(0);
+  const [btnOrigin, setBtnOrigin] = useState({ x: 50, y: 50, hovered: false });
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setDomainIndex((prev) => (prev + 1) % ROTATING_DOMAINS.length);
+    }, 2800);
+    return () => clearInterval(interval);
+  }, []);
+
+  const handleDirectionalEnter = (e: MouseEvent<HTMLAnchorElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setBtnOrigin({
+      x: ((e.clientX - rect.left) / rect.width) * 100,
+      y: ((e.clientY - rect.top) / rect.height) * 100,
+      hovered: true,
+    });
+  };
+
+  const currentTheme = SHADER_THEMES[themeIndex];
+  const activeColors = isDark ? currentTheme.dark : currentTheme.light;
+
+  return (
+    <section
+      id="home"
+      className="relative min-h-screen flex items-center pt-28 pb-20 px-4 sm:px-6 overflow-hidden border-b border-[var(--border-hairline)]"
+    >
+      <div className="absolute inset-0 -z-10">
+        <CanvasErrorBoundary isDark={isDark}>
+          <ShaderGradientCanvas
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
+            pixelDensity={1.1}
+            fov={45}
+            pointerEvents="none"
+          >
+            <ShaderGradient
+              control="props"
+              type="waterPlane"
+              animate="on"
+              enableTransition
+              uSpeed={shaderSpeed}
+              uStrength={2.2}
+              uDensity={1.25}
+              uFrequency={4.5}
+              uAmplitude={0.9}
+              positionX={-0.3}
+              positionY={0.1}
+              positionZ={0}
+              rotationX={15}
+              rotationY={10}
+              rotationZ={40}
+              color1={activeColors.color1}
+              color2={activeColors.color2}
+              color3={activeColors.color3}
+              reflection={0.18}
+              lightType="3d"
+              brightness={isDark ? 0.85 : 1.05}
+              grain="on"
+              cAzimuthAngle={180}
+              cPolarAngle={90}
+              cDistance={3.6}
+              cameraZoom={1}
+            />
+          </ShaderGradientCanvas>
+        </CanvasErrorBoundary>
+        <div
+          className={`absolute inset-0 transition-colors duration-300 ${
+            isDark
+              ? 'bg-gradient-to-b from-[#0B0D12]/55 via-[#0B0D12]/45 to-[#0B0D12]'
+              : 'bg-gradient-to-b from-[#F7F8FA]/55 via-[#F7F8FA]/45 to-[#F7F8FA]'
+          }`}
+        />
+      </div>
+
+      <div className="mx-auto max-w-6xl w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+        <div className="lg:col-span-6 space-y-6 relative z-10">
+          <div className="flex flex-wrap items-center gap-3">
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, ease: PRIMARY_EASE }}
+              className="inline-flex items-center gap-2.5 text-xs font-mono text-[var(--text-muted)]"
+            >
+              <SignatureStrokeSVG />
+              <ScrambleText text="00 // MIT CHHATRAPATI SAMBHAJI NAGAR" />
+            </motion.div>
+
+            <button
+              type="button"
+              onClick={() => setThemeIndex((prev) => (prev + 1) % SHADER_THEMES.length)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)]/70 text-[11px] font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+              title="Toggle surface shader palette"
+            >
+              <Palette className="w-3 h-3 text-[var(--accent-primary)]" />
+              {currentTheme.label}
+            </button>
+          </div>
+
+          <div className="space-y-1">
+            <div className="overflow-hidden">
+              <motion.h1
+                initial={{ y: '100%' }}
+                animate={{ y: '0%' }}
+                transition={{ duration: 0.55, delay: 0.06, ease: PRIMARY_EASE }}
+                className="font-display text-4xl sm:text-6xl font-bold tracking-[-0.03em] text-[var(--text-primary)] leading-[1.05]"
+              >
+                Upadesh
+              </motion.h1>
+            </div>
+            <div className="overflow-hidden">
+              <motion.p
+                initial={{ y: '100%' }}
+                animate={{ y: '0%' }}
+                transition={{ duration: 0.55, delay: 0.14, ease: PRIMARY_EASE }}
+                className="font-display text-4xl sm:text-6xl font-bold tracking-[-0.03em] text-[var(--text-primary)] leading-[1.05]"
+              >
+                Janjal<span className="text-[var(--accent-primary)]">.</span>
+              </motion.p>
+            </div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.28, ease: PRIMARY_EASE }}
+              className="pt-3 flex flex-wrap items-center gap-2 text-base sm:text-lg font-medium text-[var(--text-primary)] min-h-[2rem]"
+            >
+              <span className="text-[var(--text-muted)]">Focus /</span>
+              <AnimatePresence mode="wait">
+                <motion.span
+                  key={ROTATING_DOMAINS[domainIndex]}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.24, ease: PRIMARY_EASE }}
+                  className="font-mono text-[var(--accent-ai)]"
+                >
+                  {ROTATING_DOMAINS[domainIndex]}
+                </motion.span>
+              </AnimatePresence>
+            </motion.div>
+          </div>
+
+          <motion.p
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.36, ease: PRIMARY_EASE }}
+            className="text-[var(--text-secondary)] text-base max-w-[58ch] leading-[1.6]"
+          >
+            {PROFILE.heroHook}
+          </motion.p>
+
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.44, ease: PRIMARY_EASE }}
+            className="flex flex-wrap items-center gap-3 pt-1"
+          >
+            <Magnetic>
+              <a
+                href="#abilities"
+                onMouseEnter={handleDirectionalEnter}
+                onMouseLeave={() => setBtnOrigin((prev) => ({ ...prev, hovered: false }))}
+                className="relative overflow-hidden inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[var(--accent-primary)] text-white font-semibold text-sm transition-colors hover:bg-[var(--accent-primary-hover)]"
+              >
+                <span
+                  style={{
+                    left: `${btnOrigin.x}%`,
+                    top: `${btnOrigin.y}%`,
+                    transform: btnOrigin.hovered
+                      ? 'translate(-50%, -50%) scale(2.5)'
+                      : 'translate(-50%, -50%) scale(0)',
+                  }}
+                  className="pointer-events-none absolute w-24 h-24 rounded-full bg-white/20 transition-transform duration-400 ease-out"
+                />
+                <span className="relative z-10">Explore Abilities</span>
+              </a>
+            </Magnetic>
+
+            <Magnetic>
+              <a
+                href="#projects"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl liquid-glass-pill text-[var(--text-primary)] font-semibold text-sm hover:border-[var(--accent-primary)] transition-colors"
+              >
+                Selected Work
+                <ArrowDown className="w-4 h-4 text-[var(--accent-primary)]" />
+              </a>
+            </Magnetic>
+
+            <Magnetic>
+              <a
+                href={PROFILE.github}
+                target="_blank"
+                rel="noreferrer"
+                className="group inline-flex items-center gap-1 px-3 py-3 text-sm font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+              >
+                GitHub
+                <ArrowUpRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-[3px] group-hover:-translate-y-[3px]" />
+              </a>
+            </Magnetic>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.52, ease: PRIMARY_EASE }}
+            className="grid grid-cols-3 gap-6 pt-6 border-t border-[var(--border-hairline)] max-w-md"
+          >
+            <div>
+              <p className="font-display text-2xl font-bold text-[var(--text-primary)]">
+                <AnimatedCounter value={10} suffix="+" />
+              </p>
+              <p className="text-[11px] font-mono text-[var(--text-muted)]">Projects</p>
+            </div>
+            <div>
+              <p className="font-display text-2xl font-bold text-[var(--status-success)]">
+                <AnimatedCounter value={9.26} decimals={2} />
+              </p>
+              <p className="text-[11px] font-mono text-[var(--text-muted)]">CGPA (Sem 7)</p>
+            </div>
+            <div>
+              <p className="font-display text-2xl font-bold text-[var(--accent-ai)]">
+                <AnimatedCounter value={3} />
+              </p>
+              <p className="text-[11px] font-mono text-[var(--text-muted)]">Verified Certs</p>
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Right: Large, Boxless Portrait Merged Into the Canvas */}
+        <motion.div
+          initial={{ clipPath: 'inset(8% 8% 8% 8%)', opacity: 0 }}
+          animate={{ clipPath: 'inset(0% 0% 0% 0%)', opacity: 1 }}
+          transition={{ duration: 0.65, delay: 0.12, ease: PRIMARY_EASE }}
+          className="lg:col-span-6 relative flex items-center justify-center min-h-[420px] sm:min-h-[540px] lg:min-h-[600px]"
+        >
+          <div
+            className="relative w-full max-w-[460px] lg:max-w-[520px] h-[440px] sm:h-[560px] lg:h-[620px] select-none"
+            style={{
+              WebkitMaskImage:
+                'radial-gradient(ellipse 68% 82% at 50% 44%, rgba(0,0,0,1) 46%, rgba(0,0,0,0.6) 70%, rgba(0,0,0,0) 96%)',
+              maskImage:
+                'radial-gradient(ellipse 68% 82% at 50% 44%, rgba(0,0,0,1) 46%, rgba(0,0,0,0.6) 70%, rgba(0,0,0,0) 96%)',
+            }}
+          >
+            <img
+              src={PROFILE.portraitImage}
+              alt={PROFILE.name}
+              className="w-full h-full object-cover object-[50%_18%] scale-[1.02]"
+            />
+            <div
+              className={`pointer-events-none absolute inset-0 ${
+                isDark
+                  ? 'bg-gradient-to-t from-[#0B0D12] via-transparent to-transparent'
+                  : 'bg-gradient-to-t from-[#F7F8FA] via-transparent to-transparent'
+              }`}
+            />
+          </div>
+        </motion.div>
+      </div>
+    </section>
+  );
+}
