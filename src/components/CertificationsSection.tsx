@@ -3,6 +3,7 @@ import {
   motion,
   AnimatePresence,
   useMotionValue,
+  useMotionTemplate,
   useSpring,
   useTransform,
 } from 'motion/react';
@@ -22,16 +23,23 @@ interface TiltCertificateCardProps {
 function TiltCertificateCard({ cert, index, isDark, onOpen }: TiltCertificateCardProps) {
   const x = useMotionValue(0);
   const y = useMotionValue(0);
+  const glareX = useMotionValue(50);
+  const glareY = useMotionValue(50);
 
   const rotateX = useSpring(useTransform(y, [-0.5, 0.5], [5, -5]), { stiffness: 320, damping: 32 });
   const rotateY = useSpring(useTransform(x, [-0.5, 0.5], [-5, 5]), { stiffness: 320, damping: 32 });
+  const glareBg = useMotionTemplate`radial-gradient(circle at ${glareX}% ${glareY}%, rgba(255,255,255,0.22), transparent 55%)`;
 
   const certColor = isDark ? cert.accent : cert.lightAccent;
 
   function handleMouseMove(e: MouseEvent<HTMLElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
-    x.set((e.clientX - rect.left) / rect.width - 0.5);
-    y.set((e.clientY - rect.top) / rect.height - 0.5);
+    const px = (e.clientX - rect.left) / rect.width;
+    const py = (e.clientY - rect.top) / rect.height;
+    x.set(px - 0.5);
+    y.set(py - 0.5);
+    glareX.set(px * 100);
+    glareY.set(py * 100);
   }
 
   function handleMouseLeave() {
@@ -41,6 +49,7 @@ function TiltCertificateCard({ cert, index, isDark, onOpen }: TiltCertificateCar
 
   return (
     <motion.article
+      data-cursor="INSPECT"
       initial={{ opacity: 0, y: 18 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.2 }}
@@ -49,8 +58,12 @@ function TiltCertificateCard({ cert, index, isDark, onOpen }: TiltCertificateCar
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       onClick={() => onOpen(cert)}
-      className="hairline-card rounded-2xl p-3 flex flex-col justify-between cursor-pointer group"
+      className="relative hairline-card rounded-2xl p-3 flex flex-col justify-between cursor-pointer group overflow-hidden"
     >
+      <motion.div
+        style={{ background: glareBg }}
+        className="pointer-events-none absolute inset-0 z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+      />
       <div className="relative aspect-[16/11] rounded-xl overflow-hidden bg-white border border-[var(--border-hairline)]">
         <img
           src={cert.image}

@@ -151,6 +151,31 @@
   border-color: color-mix(in srgb, var(--accent-primary) 45%, transparent);
 }
 
+/* Bento 1px Border Spotlight using --mouse-x / --mouse-y CSS vars */
+.bento-border-spotlight {
+  background: radial-gradient(
+    360px circle at var(--mouse-x, -300px) var(--mouse-y, -300px),
+    color-mix(in srgb, var(--accent-primary) 28%, transparent),
+    transparent 42%
+  );
+}
+
+@keyframes aurora-drift {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0px) scale(1);
+  }
+  33% {
+    transform: translate3d(28px, -22px, 0px) scale(1.05);
+  }
+  66% {
+    transform: translate3d(-24px, 20px, 0px) scale(0.96);
+  }
+}
+
+.animate-aurora {
+  animation: aurora-drift 20s ease-in-out infinite;
+}
+
 @keyframes marquee-left {
   0% {
     transform: translateX(0%);

@@ -96,11 +96,11 @@ export function ContactFooter() {
                 href={PROFILE.github}
                 target="_blank"
                 rel="noreferrer"
-                className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold text-sm hover:border-[var(--accent-primary)] transition-colors"
+                className="group flex-1 min-w-[140px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold text-sm hover:border-[var(--accent-primary)] transition-colors"
               >
                 <Github className="w-4 h-4" />
                 GitHub
-                <ArrowUpRight className="w-4 h-4" />
+                <ArrowUpRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-[3px] group-hover:-translate-y-[3px]" />
               </a>
               <a
                 href={PROFILE.linkedin}

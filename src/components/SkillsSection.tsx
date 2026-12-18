@@ -6,6 +6,7 @@ import { AbilityOrbit3D } from './AbilityOrbit3D';
 import { AnimatedGridBackground } from './AnimatedGridBackground';
 import { ScrambleText } from './ScrambleText';
 import { AnimatedCounter } from './AnimatedCounter';
+import { PhysicsSkillPit } from './PhysicsSkillPit';
 import { useTheme } from '../context/ThemeContext';
 
 const PILLAR_TO_PROJECT_CATEGORY: Record<string, string> = {
@@ -80,7 +81,7 @@ export function SkillsSection({ orbitSpeed = 1, gridSpeed = 1 }: SkillsSectionPr
         </motion.div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-          <div className="lg:col-span-6 h-[440px] sm:h-[520px] w-full relative">
+          <div className="lg:col-span-6 h-[460px] sm:h-[540px] w-full relative">
             <AbilityOrbit3D activeId={activeId} onSelect={setActiveId} orbitSpeed={orbitSpeed} />
           </div>
 
@@ -228,16 +229,21 @@ export function SkillsSection({ orbitSpeed = 1, gridSpeed = 1 }: SkillsSectionPr
                     <a
                       key={proj.id}
                       href="#projects"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] transition-colors"
+                      className="group/proj inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] transition-colors"
                     >
                       {proj.title}
-                      <ArrowRight className="w-3 h-3" />
+                      <ArrowRight className="w-3 h-3 transition-transform duration-200 group-hover/proj:translate-x-[3px]" />
                     </a>
                   ))}
                 </div>
               </div>
             </motion.div>
           </div>
+        </div>
+
+        {/* Matter.js 2D Physics Tech Stack Playground (Spec Section 2.13) */}
+        <div className="mt-12">
+          <PhysicsSkillPit />
         </div>
       </div>
     </section>

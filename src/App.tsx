@@ -16,9 +16,6 @@ import { AboutEducation } from './components/AboutEducation';
 import { ContactFooter } from './components/ContactFooter';
 
 export default function App() {
-  const [shaderSpeed, setShaderSpeed] = useState(0.25);
-  const [orbitSpeed, setOrbitSpeed] = useState(1.0);
-  const [gridSpeed, setGridSpeed] = useState(1.0);
   const [transitionLabel, setTransitionLabel] = useState<string | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
 
@@ -72,19 +69,12 @@ export default function App() {
       <ScrollProgressBar />
       <Navbar onNavigate={handleNavigate} />
       <main>
-        <HeroScene shaderSpeed={shaderSpeed} />
+        <HeroScene />
         <TechMarquee />
-        <ShowcaseSlider
-          gridSpeed={gridSpeed}
-          onGridSpeedChange={setGridSpeed}
-          orbitSpeed={orbitSpeed}
-          onOrbitSpeedChange={setOrbitSpeed}
-          shaderSpeed={shaderSpeed}
-          onShaderSpeedChange={setShaderSpeed}
-        />
-        <SkillsSection orbitSpeed={orbitSpeed} gridSpeed={gridSpeed} />
+        <ShowcaseSlider />
+        <SkillsSection />
         <ProjectsSection />
-        <ExperienceTimeline gridSpeed={gridSpeed} />
+        <ExperienceTimeline />
         <CertificationsSection />
         <AboutEducation />
       </main>

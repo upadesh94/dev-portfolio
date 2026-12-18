@@ -1,9 +1,11 @@
-import { MouseEvent, useMemo, useState } from 'react';
+import { MouseEvent, useMemo, useRef, useState } from 'react';
 import {
   motion,
   AnimatePresence,
   useMotionValue,
   useMotionTemplate,
+  useScroll,
+  useTransform,
 } from 'motion/react';
 import {
   ExternalLink,
@@ -48,11 +50,19 @@ interface SpotlightCardProps {
 }
 
 function SpotlightProjectCard({ project, index, onSelect }: SpotlightCardProps) {
+  const cardRef = useRef<HTMLElement | null>(null);
   const mouseX = useMotionValue(-300);
   const mouseY = useMotionValue(-300);
   const domainColor = CATEGORY_COLOR_VAR[project.category];
 
+  const { scrollYProgress } = useScroll({
+    target: cardRef,
+    offset: ['start end', 'end start'],
+  });
+  const thumbParallaxY = useTransform(scrollYProgress, [0, 1], [-18, 18]);
+
   const spotlight = useMotionTemplate`radial-gradient(320px circle at ${mouseX}px ${mouseY}px, rgba(59, 130, 246, 0.08), transparent 75%)`;
+  const borderSpotlight = useMotionTemplate`radial-gradient(280px circle at ${mouseX}px ${mouseY}px, rgba(59, 130, 246, 0.35), transparent 60%)`;
 
   function handleMouseMove(e: MouseEvent<HTMLElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -60,19 +70,29 @@ function SpotlightProjectCard({ project, index, onSelect }: SpotlightCardProps) 
     mouseY.set(e.clientY - rect.top);
   }
 
+  // Diagonal wave bento stagger: row + col delay
+  const waveDelay = (index % 3) * 0.055 + Math.floor(index / 3) * 0.045;
+
   return (
     <motion.article
+      ref={cardRef}
       layout
       layoutId={`project-card-${project.id}`}
-      initial={{ opacity: 0, y: 16 }}
+      data-cursor="VIEW CASE"
+      initial={{ opacity: 0, y: 18 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
       exit={{ opacity: 0, scale: 0.94 }}
-      transition={{ duration: 0.45, delay: (index % 3) * 0.05, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.45, delay: waveDelay, ease: [0.22, 1, 0.36, 1] }}
       onMouseMove={handleMouseMove}
       onClick={() => onSelect(project)}
-      className="relative hairline-card rounded-2xl p-5 flex flex-col justify-between gap-5 cursor-pointer group overflow-hidden"
+      className="relative rounded-2xl p-[1px] cursor-pointer group overflow-hidden border border-[var(--border-hairline)]"
     >
+      <motion.div
+        className="pointer-events-none absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+        style={{ background: borderSpotlight }}
+      />
+      <div className="relative rounded-[15px] p-5 h-full flex flex-col justify-between gap-5 bg-[var(--bg-surface)] overflow-hidden">
       <motion.div
         className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
         style={{ background: spotlight }}
@@ -93,14 +113,17 @@ function SpotlightProjectCard({ project, index, onSelect }: SpotlightCardProps) 
             layoutId={`project-image-${project.id}`}
             className="relative h-56 rounded-xl overflow-hidden bg-[var(--bg-subtle)] border border-[var(--border-hairline)] flex items-center justify-center py-3 px-4"
           >
-            <div className="h-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]">
+            <motion.div
+              style={{ y: thumbParallaxY }}
+              className="h-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+            >
               <PhoneMockup678
                 src={project.image}
                 alt={`${project.title} preview`}
                 size="sm"
                 className="h-full"
               />
-            </div>
+            </motion.div>
           </motion.div>
         )}
 
@@ -145,10 +168,11 @@ function SpotlightProjectCard({ project, index, onSelect }: SpotlightCardProps) 
               className="group/link flex items-center gap-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
             >
               Repo
-              <ExternalLink className="w-3 h-3 transition-transform duration-200 group-hover/link:translate-x-[2px] group-hover/link:-translate-y-[2px]" />
+              <ExternalLink className="w-3 h-3 transition-transform duration-200 group-hover/link:translate-x-[3px] group-hover/link:-translate-y-[3px]" />
             </a>
           )}
         </div>
+      </div>
       </div>
     </motion.article>
   );

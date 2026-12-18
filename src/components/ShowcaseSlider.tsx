@@ -7,28 +7,12 @@ import {
   useTransform,
   PanInfo,
 } from 'motion/react';
-import { ChevronLeft, ChevronRight, Pause, Play, Sliders, ExternalLink } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play, ExternalLink } from 'lucide-react';
 import { PROJECTS } from '../data/portfolioData';
 import { ScrambleText } from './ScrambleText';
 import { PhoneMockup678 } from './PhoneMockup678';
 
-interface ShowcaseSliderProps {
-  gridSpeed: number;
-  onGridSpeedChange: (val: number) => void;
-  orbitSpeed: number;
-  onOrbitSpeedChange: (val: number) => void;
-  shaderSpeed: number;
-  onShaderSpeedChange: (val: number) => void;
-}
-
-export function ShowcaseSlider({
-  gridSpeed,
-  onGridSpeedChange,
-  orbitSpeed,
-  onOrbitSpeedChange,
-  shaderSpeed,
-  onShaderSpeedChange,
-}: ShowcaseSliderProps) {
+export function ShowcaseSlider() {
   const visualProjects = PROJECTS.filter((p) => Boolean(p.image));
   const [currentIndex, setCurrentIndex] = useState(0);
   const [direction, setDirection] = useState(1);
@@ -205,22 +189,41 @@ export function ShowcaseSlider({
                     href={active.repoUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--accent-primary)] text-white font-semibold text-sm hover:bg-[var(--accent-primary-hover)] transition-colors"
+                    className="group/repo inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--accent-primary)] text-white font-semibold text-sm hover:bg-[var(--accent-primary-hover)] transition-colors"
                   >
-                    Repository <ExternalLink className="w-4 h-4" />
+                    Repository{' '}
+                    <ExternalLink className="w-4 h-4 transition-transform duration-200 group-hover/repo:translate-x-[3px] group-hover/repo:-translate-y-[3px]" />
                   </a>
                 )}
               </div>
             </motion.div>
           </AnimatePresence>
 
+          {/* Scrubbable 2px Interactive Progress Track + Dots */}
           <div className="mt-8 space-y-3">
-            <div className="h-[2px] w-full bg-[var(--border-hairline)] rounded-full overflow-hidden">
-              <motion.div
-                animate={{ width: `${progressPct}%` }}
-                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                className="h-full bg-gradient-to-r from-[var(--accent-primary)] to-[var(--accent-ai)]"
-              />
+            <div
+              role="slider"
+              aria-label="Showcase progress"
+              aria-valuemin={1}
+              aria-valuemax={visualProjects.length}
+              aria-valuenow={currentIndex + 1}
+              tabIndex={0}
+              onClick={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                const ratio = Math.max(0, Math.min(0.999, (e.clientX - rect.left) / rect.width));
+                const nextIdx = Math.floor(ratio * visualProjects.length);
+                setDirection(nextIdx >= currentIndex ? 1 : -1);
+                setCurrentIndex(nextIdx);
+              }}
+              className="py-2 cursor-pointer group"
+            >
+              <div className="h-[2px] group-hover:h-[4px] transition-all w-full bg-[var(--border-hairline)] rounded-full overflow-hidden">
+                <motion.div
+                  animate={{ width: `${progressPct}%` }}
+                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                  className="h-full bg-gradient-to-r from-[var(--accent-primary)] to-[var(--accent-ai)]"
+                />
+              </div>
             </div>
 
             <div className="flex items-center justify-center gap-2">
@@ -244,63 +247,6 @@ export function ShowcaseSlider({
                 );
               })}
             </div>
-          </div>
-        </div>
-
-        <div className="pt-6 border-t border-[var(--border-hairline)]">
-          <div className="flex items-center gap-2 mb-4 text-xs font-mono text-[var(--text-muted)]">
-            <Sliders className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-            <span>Motion Parameters</span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <label className="space-y-2 block">
-              <div className="flex justify-between text-xs font-mono">
-                <span className="text-[var(--text-muted)]">Shader Speed</span>
-                <span className="text-[var(--accent-ai)]">{shaderSpeed.toFixed(2)}x</span>
-              </div>
-              <input
-                type="range"
-                min={0.1}
-                max={1.0}
-                step={0.05}
-                value={shaderSpeed}
-                onChange={(e) => onShaderSpeedChange(Number(e.target.value))}
-                className="w-full accent-[var(--accent-ai)] cursor-pointer"
-              />
-            </label>
-
-            <label className="space-y-2 block">
-              <div className="flex justify-between text-xs font-mono">
-                <span className="text-[var(--text-muted)]">3D Orbit Speed</span>
-                <span className="text-[var(--accent-primary)]">{orbitSpeed.toFixed(1)}x</span>
-              </div>
-              <input
-                type="range"
-                min={0.2}
-                max={3.0}
-                step={0.2}
-                value={orbitSpeed}
-                onChange={(e) => onOrbitSpeedChange(Number(e.target.value))}
-                className="w-full accent-[var(--accent-primary)] cursor-pointer"
-              />
-            </label>
-
-            <label className="space-y-2 block">
-              <div className="flex justify-between text-xs font-mono">
-                <span className="text-[var(--text-muted)]">Grid Pulse Speed</span>
-                <span className="text-[var(--accent-mobile)]">{gridSpeed.toFixed(1)}x</span>
-              </div>
-              <input
-                type="range"
-                min={0.3}
-                max={3.0}
-                step={0.2}
-                value={gridSpeed}
-                onChange={(e) => onGridSpeedChange(Number(e.target.value))}
-                className="w-full accent-[var(--accent-mobile)] cursor-pointer"
-              />
-            </label>
           </div>
         </div>
       </div>

@@ -1,5 +1,5 @@
-import { Component, MouseEvent, ReactNode, useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { Component, MouseEvent, ReactNode, useEffect, useRef, useState } from 'react';
+import { motion, AnimatePresence, useScroll, useTransform } from 'motion/react';
 import { ShaderGradientCanvas, ShaderGradient } from '@shadergradient/react';
 import { ArrowDown, ArrowUpRight, Palette } from 'lucide-react';
 import { PROFILE } from '../data/portfolioData';
@@ -80,6 +80,13 @@ function SignatureStrokeSVG() {
 
 export function HeroScene({ shaderSpeed = 0.25 }: { shaderSpeed?: number }) {
   const { isDark } = useTheme();
+  const heroRef = useRef<HTMLElement | null>(null);
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start'],
+  });
+  const portraitParallaxY = useTransform(scrollYProgress, [0, 1], [0, 48]);
+
   const [domainIndex, setDomainIndex] = useState(0);
   const [themeIndex, setThemeIndex] = useState(0);
   const [btnOrigin, setBtnOrigin] = useState({ x: 50, y: 50, hovered: false });
@@ -105,6 +112,7 @@ export function HeroScene({ shaderSpeed = 0.25 }: { shaderSpeed?: number }) {
 
   return (
     <section
+      ref={heroRef}
       id="home"
       className="relative min-h-screen flex items-center pt-28 pb-20 px-4 sm:px-6 overflow-hidden border-b border-[var(--border-hairline)]"
     >
@@ -309,11 +317,12 @@ export function HeroScene({ shaderSpeed = 0.25 }: { shaderSpeed?: number }) {
           </motion.div>
         </div>
 
-        {/* Right: Large, Boxless Portrait Merged Into the Canvas */}
+        {/* Right: Large, Boxless Portrait with Scroll Parallax Depth */}
         <motion.div
           initial={{ clipPath: 'inset(8% 8% 8% 8%)', opacity: 0 }}
           animate={{ clipPath: 'inset(0% 0% 0% 0%)', opacity: 1 }}
           transition={{ duration: 0.65, delay: 0.12, ease: PRIMARY_EASE }}
+          style={{ y: portraitParallaxY }}
           className="lg:col-span-6 relative flex items-center justify-center min-h-[420px] sm:min-h-[540px] lg:min-h-[600px]"
         >
           <div
