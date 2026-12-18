@@ -95,7 +95,7 @@ export function MouseEffects() {
   if (!enabled) return null;
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-[75] overflow-hidden">
+    <div className="custom-cursor-layer pointer-events-none fixed inset-0 z-[75] overflow-hidden transition-opacity duration-300">
       {/* Ambient Radial Spotlight Illuminating Canvas & 1px Grid */}
       <div
         ref={auraRef}

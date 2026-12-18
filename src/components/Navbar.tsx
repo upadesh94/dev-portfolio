@@ -17,8 +17,10 @@ const NAV_LINKS = [
 
 export function Navbar({
   onNavigate,
+  isAssembling = false,
 }: {
   onNavigate?: (href: string, label: string) => void;
+  isAssembling?: boolean;
 }) {
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -68,12 +70,13 @@ export function Navbar({
   return (
     <>
       <motion.header
-        initial={{ y: -20, opacity: 0 }}
+        initial={isAssembling ? false : { y: -20, opacity: 0 }}
         animate={{ y: hidden ? '-120%' : '0%', opacity: 1 }}
         transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
         className="fixed top-0 left-0 right-0 z-50 px-4 sm:px-6 pt-4 pointer-events-none"
       >
         <div
+          data-assemble="navbar"
           className={`mx-auto max-w-6xl rounded-2xl transition-all duration-200 pointer-events-auto ${
             scrolled ? 'liquid-glass-pill px-4 py-2.5' : 'bg-transparent px-2 py-2'
           }`}
@@ -89,7 +92,10 @@ export function Navbar({
               }}
               className="flex items-center gap-3 group"
             >
-              <div className="h-9 w-9 rounded-[10px] overflow-hidden border border-[var(--border-hairline)] bg-[#0B0D12]">
+              <div
+                data-assemble="nav-avatar"
+                className="h-9 w-9 rounded-[10px] overflow-hidden border border-[var(--border-hairline)] bg-[#0B0D12]"
+              >
                 <img
                   src={PROFILE.navAvatarImage}
                   alt={PROFILE.displayName}
@@ -100,7 +106,7 @@ export function Navbar({
                   className="w-full h-full object-cover object-top"
                 />
               </div>
-              <div className="hidden sm:block">
+              <div data-assemble="nav-brand" className="hidden sm:block">
                 <p className="font-display text-sm font-semibold tracking-tight text-[var(--text-primary)]">
                   {PROFILE.displayName}
                 </p>
@@ -110,7 +116,10 @@ export function Navbar({
               </div>
             </a>
 
-            <nav className="hidden lg:flex items-center gap-0.5 p-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/80 backdrop-blur-md">
+            <nav
+              data-assemble="nav-links"
+              className="hidden lg:flex items-center gap-0.5 p-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/80 backdrop-blur-md"
+            >
               {NAV_LINKS.map((item) => {
                 const isActive = item.id === activeId;
                 return (
@@ -142,7 +151,7 @@ export function Navbar({
               })}
             </nav>
 
-            <div className="hidden md:flex items-center gap-2">
+            <div data-assemble="nav-actions" className="hidden md:flex items-center gap-2">
               <Magnetic strength={0.2}>
                 <button
                   type="button"

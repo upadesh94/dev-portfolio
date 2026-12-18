@@ -78,7 +78,13 @@ function SignatureStrokeSVG() {
   );
 }
 
-export function HeroScene({ shaderSpeed = 0.25 }: { shaderSpeed?: number }) {
+export function HeroScene({
+  shaderSpeed = 0.25,
+  isAssembling = false,
+}: {
+  shaderSpeed?: number;
+  isAssembling?: boolean;
+}) {
   const { isDark } = useTheme();
   const heroRef = useRef<HTMLElement | null>(null);
   const { scrollYProgress } = useScroll({
@@ -116,7 +122,7 @@ export function HeroScene({ shaderSpeed = 0.25 }: { shaderSpeed?: number }) {
       id="home"
       className="relative min-h-screen flex items-center pt-28 pb-20 px-4 sm:px-6 overflow-hidden border-b border-[var(--border-hairline)]"
     >
-      <div className="absolute inset-0 -z-10">
+      <div data-assemble="shader-bg" className="absolute inset-0 -z-10">
         <CanvasErrorBoundary isDark={isDark}>
           <ShaderGradientCanvas
             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
@@ -167,7 +173,8 @@ export function HeroScene({ shaderSpeed = 0.25 }: { shaderSpeed?: number }) {
         <div className="lg:col-span-6 space-y-6 relative z-10">
           <div className="flex flex-wrap items-center gap-3">
             <motion.div
-              initial={{ opacity: 0, y: 12 }}
+              data-assemble="hero-eyebrow"
+              initial={isAssembling ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, ease: PRIMARY_EASE }}
               className="inline-flex items-center gap-2.5 text-xs font-mono text-[var(--text-muted)]"
@@ -177,6 +184,7 @@ export function HeroScene({ shaderSpeed = 0.25 }: { shaderSpeed?: number }) {
             </motion.div>
 
             <button
+              data-assemble="hero-palette"
               type="button"
               onClick={() => setThemeIndex((prev) => (prev + 1) % SHADER_THEMES.length)}
               className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)]/70 text-[11px] font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
@@ -190,27 +198,30 @@ export function HeroScene({ shaderSpeed = 0.25 }: { shaderSpeed?: number }) {
           <div className="space-y-1">
             <div className="overflow-hidden">
               <motion.h1
-                initial={{ y: '100%' }}
+                data-assemble="hero-h1"
+                initial={isAssembling ? false : { y: '100%' }}
                 animate={{ y: '0%' }}
                 transition={{ duration: 0.55, delay: 0.06, ease: PRIMARY_EASE }}
-                className="font-display text-4xl sm:text-6xl font-bold tracking-[-0.03em] text-[var(--text-primary)] leading-[1.05]"
+                className="font-display text-4xl sm:text-6xl font-bold tracking-[-0.03em] text-[var(--text-primary)] leading-[1.05] inline-block"
               >
                 Upadesh
               </motion.h1>
             </div>
             <div className="overflow-hidden">
               <motion.p
-                initial={{ y: '100%' }}
+                data-assemble="hero-h2"
+                initial={isAssembling ? false : { y: '100%' }}
                 animate={{ y: '0%' }}
                 transition={{ duration: 0.55, delay: 0.14, ease: PRIMARY_EASE }}
-                className="font-display text-4xl sm:text-6xl font-bold tracking-[-0.03em] text-[var(--text-primary)] leading-[1.05]"
+                className="font-display text-4xl sm:text-6xl font-bold tracking-[-0.03em] text-[var(--text-primary)] leading-[1.05] inline-block"
               >
                 Janjal<span className="text-[var(--accent-primary)]">.</span>
               </motion.p>
             </div>
 
             <motion.div
-              initial={{ opacity: 0, y: 14 }}
+              data-assemble="hero-focus"
+              initial={isAssembling ? false : { opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.28, ease: PRIMARY_EASE }}
               className="pt-3 flex flex-wrap items-center gap-2 text-base sm:text-lg font-medium text-[var(--text-primary)] min-h-[2rem]"
@@ -232,7 +243,8 @@ export function HeroScene({ shaderSpeed = 0.25 }: { shaderSpeed?: number }) {
           </div>
 
           <motion.p
-            initial={{ opacity: 0, y: 16 }}
+            data-assemble="hero-desc"
+            initial={isAssembling ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.36, ease: PRIMARY_EASE }}
             className="text-[var(--text-secondary)] text-base max-w-[58ch] leading-[1.6]"
@@ -241,13 +253,15 @@ export function HeroScene({ shaderSpeed = 0.25 }: { shaderSpeed?: number }) {
           </motion.p>
 
           <motion.div
-            initial={{ opacity: 0, y: 16 }}
+            data-assemble="hero-ctas"
+            initial={isAssembling ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.44, ease: PRIMARY_EASE }}
             className="flex flex-wrap items-center gap-3 pt-1"
           >
             <Magnetic>
               <a
+                data-assemble="cta-primary"
                 href="#abilities"
                 onMouseEnter={handleDirectionalEnter}
                 onMouseLeave={() => setBtnOrigin((prev) => ({ ...prev, hovered: false }))}
@@ -269,6 +283,7 @@ export function HeroScene({ shaderSpeed = 0.25 }: { shaderSpeed?: number }) {
 
             <Magnetic>
               <a
+                data-assemble="cta-secondary"
                 href="#projects"
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl liquid-glass-pill text-[var(--text-primary)] font-semibold text-sm hover:border-[var(--accent-primary)] transition-colors"
               >
@@ -279,6 +294,7 @@ export function HeroScene({ shaderSpeed = 0.25 }: { shaderSpeed?: number }) {
 
             <Magnetic>
               <a
+                data-assemble="cta-ghost"
                 href={PROFILE.github}
                 target="_blank"
                 rel="noreferrer"
@@ -291,7 +307,8 @@ export function HeroScene({ shaderSpeed = 0.25 }: { shaderSpeed?: number }) {
           </motion.div>
 
           <motion.div
-            initial={{ opacity: 0, y: 14 }}
+            data-assemble="hero-stats"
+            initial={isAssembling ? false : { opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.52, ease: PRIMARY_EASE }}
             className="grid grid-cols-3 gap-6 pt-6 border-t border-[var(--border-hairline)] max-w-md"
@@ -319,13 +336,14 @@ export function HeroScene({ shaderSpeed = 0.25 }: { shaderSpeed?: number }) {
 
         {/* Right: Large, Boxless Portrait with Scroll Parallax Depth */}
         <motion.div
-          initial={{ clipPath: 'inset(8% 8% 8% 8%)', opacity: 0 }}
+          initial={isAssembling ? false : { clipPath: 'inset(8% 8% 8% 8%)', opacity: 0 }}
           animate={{ clipPath: 'inset(0% 0% 0% 0%)', opacity: 1 }}
           transition={{ duration: 0.65, delay: 0.12, ease: PRIMARY_EASE }}
           style={{ y: portraitParallaxY }}
           className="lg:col-span-6 relative flex items-center justify-center min-h-[420px] sm:min-h-[540px] lg:min-h-[600px]"
         >
           <div
+            data-assemble="hero-portrait"
             className="relative w-full max-w-[460px] lg:max-w-[520px] h-[440px] sm:h-[560px] lg:h-[620px] select-none"
             style={{
               WebkitMaskImage:

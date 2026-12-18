@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Lenis from 'lenis';
 import { Navbar } from './components/Navbar';
 import { LiquidGlassFilter } from './components/LiquidGlassFilter';
 import { ScrollProgressBar } from './components/ScrollProgressBar';
 import { MouseEffects } from './components/MouseEffects';
 import { PageTransitionOverlay } from './components/PageTransitionOverlay';
+import { SiteAssemblyIntro } from './components/SiteAssemblyIntro';
 import { HeroScene } from './components/HeroScene';
 import { TechMarquee } from './components/TechMarquee';
 import { ShowcaseSlider } from './components/ShowcaseSlider';
@@ -17,7 +18,17 @@ import { ContactFooter } from './components/ContactFooter';
 
 export default function App() {
   const [transitionLabel, setTransitionLabel] = useState<string | null>(null);
+  const [isAssembling, setIsAssembling] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const shouldRun = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (shouldRun) document.documentElement.classList.add('site-assembling');
+    return shouldRun;
+  });
   const lenisRef = useRef<Lenis | null>(null);
+
+  const handleAssemblyComplete = useCallback(() => {
+    setIsAssembling(false);
+  }, []);
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -64,12 +75,13 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)] relative overflow-x-hidden transition-colors duration-300">
       <LiquidGlassFilter />
+      <SiteAssemblyIntro onComplete={handleAssemblyComplete} />
       <PageTransitionOverlay transitionLabel={transitionLabel} />
       <MouseEffects />
       <ScrollProgressBar />
-      <Navbar onNavigate={handleNavigate} />
+      <Navbar onNavigate={handleNavigate} isAssembling={isAssembling} />
       <main>
-        <HeroScene />
+        <HeroScene isAssembling={isAssembling} />
         <TechMarquee />
         <ShowcaseSlider />
         <SkillsSection />

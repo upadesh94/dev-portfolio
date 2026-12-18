@@ -9,6 +9,7 @@ export function TechMarquee() {
 
   return (
     <section
+      data-assemble="marquee"
       aria-label="Technology Index"
       className="relative py-8 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] overflow-hidden marquee-group"
     >
