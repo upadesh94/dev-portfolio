@@ -337,6 +337,10 @@ export function HeroScene({ shaderSpeed = 0.25 }: { shaderSpeed?: number }) {
             <img
               src={PROFILE.portraitImage}
               alt={PROFILE.name}
+              width={960}
+              height={1419}
+              fetchPriority="high"
+              decoding="async"
               className="w-full h-full object-cover object-[50%_18%] scale-[1.02]"
             />
             <div

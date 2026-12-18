@@ -4,4 +4,15 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-three': ['three', '@react-three/fiber', 'three-stdlib', 'camera-controls'],
+          'vendor-motion': ['motion', 'framer-motion', 'lenis'],
+          'vendor-matter': ['matter-js'],
+        },
+      },
+    },
+  },
 });

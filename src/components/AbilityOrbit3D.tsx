@@ -183,8 +183,8 @@ const CORE_ORB_FRAGMENT = `
 /* -------------------------------------------------------------------------- */
 
 const DOMAIN_IMAGE_MAP: Record<string, string | undefined> = {
-  mobile: '/images/projects/quizmaster.jpg',
-  'iot-security': '/images/projects/home-automation.jpg',
+  mobile: '/images/projects/quizmaster.webp',
+  'iot-security': '/images/projects/home-automation.webp',
 };
 
 function drawDomainCanvas(

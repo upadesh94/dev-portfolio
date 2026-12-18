@@ -131,7 +131,7 @@ export function MobilePhoneModel3D({ speed = 1 }: { speed?: number }) {
       ctx.font = '24px monospace';
       ctx.fillText('Mobile App Preview', w / 2, h / 2 + 28);
     },
-    '/images/projects/quizmaster.jpg'
+    '/images/projects/quizmaster.webp'
   );
 
   useFrame((state, dt) => {

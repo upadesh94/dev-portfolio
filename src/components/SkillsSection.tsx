@@ -1,13 +1,18 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
 import { ABILITY_PILLARS, PROJECTS } from '../data/portfolioData';
-import { AbilityOrbit3D } from './AbilityOrbit3D';
 import { AnimatedGridBackground } from './AnimatedGridBackground';
 import { ScrambleText } from './ScrambleText';
 import { AnimatedCounter } from './AnimatedCounter';
-import { PhysicsSkillPit } from './PhysicsSkillPit';
 import { useTheme } from '../context/ThemeContext';
+
+const AbilityOrbit3D = lazy(() =>
+  import('./AbilityOrbit3D').then((m) => ({ default: m.AbilityOrbit3D }))
+);
+const PhysicsSkillPit = lazy(() =>
+  import('./PhysicsSkillPit').then((m) => ({ default: m.PhysicsSkillPit }))
+);
 
 const PILLAR_TO_PROJECT_CATEGORY: Record<string, string> = {
   'ai-ds': 'AI & Data',
@@ -82,7 +87,15 @@ export function SkillsSection({ orbitSpeed = 1, gridSpeed = 1 }: SkillsSectionPr
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 h-[460px] sm:h-[540px] w-full relative">
-            <AbilityOrbit3D activeId={activeId} onSelect={setActiveId} orbitSpeed={orbitSpeed} />
+            <Suspense
+              fallback={
+                <div className="w-full h-full rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/50 animate-pulse flex items-center justify-center">
+                  <span className="font-mono text-xs text-[var(--text-muted)]">Loading 3D viewport…</span>
+                </div>
+              }
+            >
+              <AbilityOrbit3D activeId={activeId} onSelect={setActiveId} orbitSpeed={orbitSpeed} />
+            </Suspense>
           </div>
 
           <div className="lg:col-span-6 flex flex-col gap-6">
@@ -243,7 +256,13 @@ export function SkillsSection({ orbitSpeed = 1, gridSpeed = 1 }: SkillsSectionPr
 
         {/* Matter.js 2D Physics Tech Stack Playground (Spec Section 2.13) */}
         <div className="mt-12">
-          <PhysicsSkillPit />
+          <Suspense
+            fallback={
+              <div className="w-full h-[260px] rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/40 animate-pulse" />
+            }
+          >
+            <PhysicsSkillPit />
+          </Suspense>
         </div>
       </div>
     </section>

@@ -60,8 +60,9 @@ export const PROFILE = {
   name: 'Upadesh Gajanan Janjal',
   displayName: 'Upadesh Janjal',
   monogram: 'UJ',
-  avatarImage: '/images/profile/avatar.png',
-  portraitImage: '/images/profile/porfileImage.jpg',
+  avatarImage: '/images/profile/avatar.webp',
+  navAvatarImage: '/images/profile/avatar-nav.webp',
+  portraitImage: '/images/profile/porfileImage.webp',
   headline: 'Final-Year AI & Data Science Engineering Student · Software Developer',
   heroHook:
     'I build practical applications across AI, full-stack web, mobile, and IoT — turning ideas into interactive, working systems.',
@@ -196,7 +197,7 @@ export const PROJECTS: ProjectItem[] = [
     tags: ['ESP32', 'IoT', 'Android', 'Web Control'],
     status: 'Implemented',
     featured: true,
-    image: '/images/projects/home-automation.jpg',
+    image: '/images/projects/home-automation.webp',
     summary:
       'Smart-home automation built around an ESP32 controller integrating four-channel relay switching, DHT11 temperature/humidity sensing, LCD feedback, and dual web + Android interfaces.',
     highlights: [
@@ -217,7 +218,7 @@ export const PROJECTS: ProjectItem[] = [
     tags: ['EdTech', 'Expo', 'React Native', 'Firebase'],
     status: 'In Development',
     featured: true,
-    image: '/images/projects/quizmaster.jpg',
+    image: '/images/projects/quizmaster.webp',
     summary:
       'Accessible educational quiz platform for school students and teachers, built for low-spec devices with chapter-wise daily quizzes and performance analytics.',
     highlights: [
@@ -235,7 +236,7 @@ export const PROJECTS: ProjectItem[] = [
     tags: ['Networking', 'Privacy', 'Android', 'P2P'],
     status: 'Concept',
     featured: true,
-    image: '/images/projects/linkora.jpg',
+    image: '/images/projects/linkora.webp',
     summary:
       'Offline-first messaging concept enabling nearby device-to-device communication without relying on continuous internet connectivity.',
     highlights: [
@@ -253,7 +254,7 @@ export const PROJECTS: ProjectItem[] = [
     category: 'Mobile',
     tags: ['Product', 'KMP', 'QR / NFC'],
     status: 'Concept',
-    image: '/images/projects/dineloop.jpg',
+    image: '/images/projects/dineloop.webp',
     summary:
       'Product concept reimagining table-side dining through QR/NFC digital menus, shared table carts, loyalty rewards, and staff workflows.',
     highlights: [
@@ -269,7 +270,7 @@ export const PROJECTS: ProjectItem[] = [
     category: 'AI & Data',
     tags: ['AgriTech', 'Marketplace', 'AI Guidance'],
     status: 'Concept',
-    image: '/images/projects/farmer-nursery.jpg',
+    image: '/images/projects/farmer-nursery.webp',
     summary:
       'AgriTech academic concept connecting farmers with nearby nurseries for seasonal seedling pre-orders, disease alerts, and AI crop guidance.',
     highlights: [
@@ -368,7 +369,7 @@ export const CERTIFICATES: CertificateItem[] = [
     date: 'Aug–Oct 2025 (8 Weeks)',
     badge: 'Elite · 73%',
     scoreOrDetails: 'Assignments 25/25 · Proctored Exam 48/75',
-    image: '/images/certificates/Artifical-Intellience-in-Industrial&Management.png',
+    image: '/images/certificates/Artifical-Intellience-in-Industrial&Management.webp',
     accent: '#38BDF8',
     lightAccent: '#0284C7',
   },
@@ -379,7 +380,7 @@ export const CERTIFICATES: CertificateItem[] = [
     date: 'Jan–Feb 2025 (4 Weeks)',
     badge: 'Elite · 72%',
     scoreOrDetails: 'Assignments 17.5/25 · Proctored Exam 54.69/75',
-    image: '/images/certificates/Python-for-data-science.png',
+    image: '/images/certificates/Python-for-data-science.webp',
     accent: '#34D399',
     lightAccent: '#059669',
   },
@@ -390,7 +391,7 @@ export const CERTIFICATES: CertificateItem[] = [
     date: 'September 6, 2026',
     badge: 'Certificate of Completion',
     scoreOrDetails: 'EDA & Risk Profiling · AI Delinquency Prediction · Storytelling',
-    image: '/images/certificates/GenAi-Powerd-data-analytics.png',
+    image: '/images/certificates/GenAi-Powerd-data-analytics.webp',
     accent: '#818CF8',
     lightAccent: '#4F46E5',
   },

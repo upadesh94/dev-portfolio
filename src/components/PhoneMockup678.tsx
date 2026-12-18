@@ -1,7 +1,10 @@
+import { useState } from 'react';
+
 interface PhoneMockup678Props {
   src: string;
   alt: string;
   size?: 'sm' | 'md' | 'lg';
+  priority?: boolean;
   className?: string;
 }
 
@@ -25,9 +28,11 @@ export function PhoneMockup678({
   src,
   alt,
   size = 'lg',
+  priority = false,
   className = '',
 }: PhoneMockup678Props) {
   const isDetailed = size !== 'sm';
+  const [loaded, setLoaded] = useState(false);
 
   return (
     <div className={`relative inline-flex flex-col items-center ${className}`}>
@@ -45,13 +50,24 @@ export function PhoneMockup678({
 
         {/* Inner black bezel & full 9:20 AMOLED display */}
         <div
-          className={`relative w-full h-full bg-black overflow-hidden ring-1 ring-black ${SCREEN_RADIUS[size]}`}
+          className={`relative w-full h-full bg-[#0F131A] overflow-hidden ring-1 ring-black ${SCREEN_RADIUS[size]}`}
         >
+          {!loaded && (
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-slate-800/40 via-slate-900/20 to-slate-800/40 animate-pulse" />
+          )}
           <img
             src={src}
             alt={alt}
+            width={540}
+            height={1200}
+            loading={priority ? 'eager' : 'lazy'}
+            decoding="async"
             draggable={false}
-            className="w-full h-full object-contain bg-black"
+            onLoad={() => setLoaded(true)}
+            onError={() => setLoaded(true)}
+            className={`w-full h-full object-contain bg-black transition-opacity duration-300 ${
+              loaded ? 'opacity-100' : 'opacity-0'
+            }`}
           />
 
           {/* Subtle curved glass specular reflection */}

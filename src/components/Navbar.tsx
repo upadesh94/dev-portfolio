@@ -91,8 +91,12 @@ export function Navbar({
             >
               <div className="h-9 w-9 rounded-[10px] overflow-hidden border border-[var(--border-hairline)] bg-[#0B0D12]">
                 <img
-                  src={PROFILE.avatarImage}
+                  src={PROFILE.navAvatarImage}
                   alt={PROFILE.displayName}
+                  width={36}
+                  height={36}
+                  decoding="async"
+                  fetchPriority="high"
                   className="w-full h-full object-cover object-top"
                 />
               </div>

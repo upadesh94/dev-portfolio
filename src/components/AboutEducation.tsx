@@ -69,6 +69,7 @@ export function AboutEducation() {
                   src={photoMode === 'portrait' ? PROFILE.portraitImage : PROFILE.avatarImage}
                   alt={PROFILE.name}
                   loading="lazy"
+                  decoding="async"
                   initial={{ opacity: 0, scale: 1.03 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.98 }}
