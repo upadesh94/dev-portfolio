@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry, RoomEnvironment } from 'three-stdlib';
 import CameraControls from 'camera-controls';
 import { RotateCcw } from 'lucide-react';
+import { useInView } from 'motion/react';
 import { ABILITY_PILLARS, AbilityPillar } from '../data/portfolioData';
 import { ArchitecturalCore } from './TechSculptures';
 import {
@@ -21,6 +22,7 @@ import {
   MobilePhoneModel3D,
 } from './DomainModels3D';
 import { useTheme } from '../context/ThemeContext';
+import { getDeviceTier } from '../utils/deviceTier';
 
 CameraControls.install({ THREE });
 
@@ -980,11 +982,10 @@ function PillarNode({
   );
 }
 
-function AmbientPoints({ isDark }: { isDark: boolean }) {
+function AmbientPoints({ isDark, count }: { isDark: boolean; count: number }) {
   const pointsRef = useRef<THREE.Points>(null);
 
   const positions = useMemo(() => {
-    const count = 160;
     const arr = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
       const r = 4.2 + (i % 6) * 0.45;
@@ -995,7 +996,7 @@ function AmbientPoints({ isDark }: { isDark: boolean }) {
       arr[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
     }
     return arr;
-  }, []);
+  }, [count]);
 
   useFrame((state) => {
     if (pointsRef.current) {
@@ -1057,6 +1058,9 @@ interface AbilityOrbit3DProps {
 
 export function AbilityOrbit3D({ activeId, onSelect, orbitSpeed = 1 }: AbilityOrbit3DProps) {
   const { isDark } = useTheme();
+  const tier = useMemo(() => getDeviceTier(), []);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const inView = useInView(containerRef, { margin: '120px' });
   const activePillar =
     ABILITY_PILLARS.find((p) => p.id === activeId) ?? ABILITY_PILLARS[0];
   const [resetSignal, setResetSignal] = useState(0);
@@ -1074,13 +1078,21 @@ export function AbilityOrbit3D({ activeId, onSelect, orbitSpeed = 1 }: AbilityOr
   );
 
   return (
-    <div className="relative w-full h-[460px] sm:h-[540px] select-none rounded-2xl overflow-hidden">
+    <div
+      ref={containerRef}
+      className="relative w-full h-[460px] sm:h-[540px] select-none rounded-2xl overflow-hidden"
+    >
       <WebGLErrorBoundary fallback={fallbackOrbit}>
         <Canvas
           style={{ width: '100%', height: '100%', display: 'block' }}
           camera={{ position: [0, 0.7, 6.2], fov: 45 }}
-          dpr={[1, 2]}
-          gl={{ alpha: true, antialias: true }}
+          frameloop={inView ? 'always' : 'demand'}
+          dpr={[1, tier.maxDpr]}
+          gl={{
+            alpha: true,
+            antialias: tier.antialias3D,
+            powerPreference: 'high-performance',
+          }}
         >
           <StudioEnvironment />
           <ambientLight intensity={isDark ? 0.55 : 0.85} />
@@ -1105,7 +1117,7 @@ export function AbilityOrbit3D({ activeId, onSelect, orbitSpeed = 1 }: AbilityOr
               orbitSpeed={orbitSpeed}
             />
           )}
-          <AmbientPoints isDark={isDark} />
+          <AmbientPoints isDark={isDark} count={tier.particleCount} />
 
           {ABILITY_PILLARS.map((pillar) => (
             <PillarNode

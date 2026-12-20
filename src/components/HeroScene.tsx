@@ -1,12 +1,13 @@
-import { Component, MouseEvent, ReactNode, useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence, useScroll, useTransform } from 'motion/react';
+import { Component, MouseEvent, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { motion, AnimatePresence, useInView, useScroll, useTransform } from 'motion/react';
 import { ShaderGradientCanvas, ShaderGradient } from '@shadergradient/react';
-import { ArrowDown, ArrowUpRight, Palette } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, FileText, Palette } from 'lucide-react';
 import { PROFILE } from '../data/portfolioData';
 import { AnimatedCounter } from './AnimatedCounter';
 import { Magnetic } from './Magnetic';
 import { ScrambleText } from './ScrambleText';
 import { useTheme } from '../context/ThemeContext';
+import { getDeviceTier } from '../utils/deviceTier';
 
 const PRIMARY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -86,7 +87,9 @@ export function HeroScene({
   isAssembling?: boolean;
 }) {
   const { isDark } = useTheme();
+  const tier = useMemo(() => getDeviceTier(), []);
   const heroRef = useRef<HTMLElement | null>(null);
+  const heroInView = useInView(heroRef, { margin: '120px' });
   const { scrollYProgress } = useScroll({
     target: heroRef,
     offset: ['start start', 'end start'],
@@ -126,18 +129,18 @@ export function HeroScene({
         <CanvasErrorBoundary isDark={isDark}>
           <ShaderGradientCanvas
             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
-            pixelDensity={1.1}
+            pixelDensity={tier.shaderPixelDensity}
             fov={45}
             pointerEvents="none"
           >
             <ShaderGradient
               control="props"
               type="waterPlane"
-              animate="on"
+              animate={heroInView ? 'on' : 'off'}
               enableTransition
               uSpeed={shaderSpeed}
               uStrength={2.2}
-              uDensity={1.25}
+              uDensity={tier.isMobile ? 0.95 : 1.25}
               uFrequency={4.5}
               uAmplitude={0.9}
               positionX={-0.3}
@@ -152,7 +155,7 @@ export function HeroScene({
               reflection={0.18}
               lightType="3d"
               brightness={isDark ? 0.85 : 1.05}
-              grain="on"
+              grain={tier.enableGrain ? 'on' : 'off'}
               cAzimuthAngle={180}
               cPolarAngle={90}
               cDistance={3.6}
@@ -295,6 +298,19 @@ export function HeroScene({
             <Magnetic>
               <a
                 data-assemble="cta-ghost"
+                href={PROFILE.resumeUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="group inline-flex items-center gap-1.5 px-3 py-3 text-sm font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+              >
+                <FileText className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                Resume
+                <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-[2px] group-hover:-translate-y-[2px]" />
+              </a>
+            </Magnetic>
+
+            <Magnetic>
+              <a
                 href={PROFILE.github}
                 target="_blank"
                 rel="noreferrer"

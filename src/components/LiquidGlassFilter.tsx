@@ -1,8 +1,14 @@
+import { useMemo } from 'react';
+import { getDeviceTier } from '../utils/deviceTier';
+
 /**
  * Hidden SVG displacement filter providing subtle optical edge refraction
- * for Liquid Glass UI pills and navigation surfaces.
+ * for Liquid Glass UI pills on desktop GPUs (skipped on mobile/low-end devices).
  */
 export function LiquidGlassFilter() {
+  const tier = useMemo(() => getDeviceTier(), []);
+  if (!tier.enableGlassRefraction) return null;
+
   return (
     <svg
       aria-hidden="true"

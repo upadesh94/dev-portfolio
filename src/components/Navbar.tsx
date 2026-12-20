@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Github, Linkedin, Sun, Moon } from 'lucide-react';
+import { Github, Linkedin, Sun, Moon, FileText } from 'lucide-react';
 import { PROFILE } from '../data/portfolioData';
 import { useTheme } from '../context/ThemeContext';
 import { Magnetic } from './Magnetic';
@@ -169,6 +169,19 @@ export function Navbar({
 
               <Magnetic strength={0.2}>
                 <a
+                  href={PROFILE.resumeUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="View Resume PDF"
+                  title="View Resume PDF"
+                  className="block p-2 rounded-xl text-[var(--text-muted)] hover:text-[var(--accent-primary)] transition-colors"
+                >
+                  <FileText className="w-4 h-4" />
+                </a>
+              </Magnetic>
+
+              <Magnetic strength={0.2}>
+                <a
                   href={PROFILE.github}
                   target="_blank"
                   rel="noreferrer"
@@ -281,23 +294,35 @@ export function Navbar({
               ))}
             </nav>
 
-            <div className="mt-10 pt-6 border-t border-[var(--border-hairline)] flex gap-3">
+            <div className="mt-10 pt-6 border-t border-[var(--border-hairline)] flex flex-col gap-3">
               <a
-                href={PROFILE.github}
+                href={PROFILE.resumeUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="flex-1 text-center py-3 rounded-xl border border-[var(--border-hairline)] text-sm font-semibold text-[var(--text-primary)]"
+                onClick={() => setMobileOpen(false)}
+                className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl border border-[var(--accent-primary)]/40 bg-[var(--bg-surface)] text-sm font-semibold text-[var(--text-primary)]"
               >
-                GitHub
+                <FileText className="w-4 h-4 text-[var(--accent-primary)]" />
+                View Resume (PDF)
               </a>
-              <a
-                href={PROFILE.linkedin}
-                target="_blank"
-                rel="noreferrer"
-                className="flex-1 text-center py-3 rounded-xl bg-[var(--accent-primary)] text-white text-sm font-semibold"
-              >
-                LinkedIn
-              </a>
+              <div className="flex gap-3">
+                <a
+                  href={PROFILE.github}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex-1 text-center py-3 rounded-xl border border-[var(--border-hairline)] text-sm font-semibold text-[var(--text-primary)]"
+                >
+                  GitHub
+                </a>
+                <a
+                  href={PROFILE.linkedin}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex-1 text-center py-3 rounded-xl bg-[var(--accent-primary)] text-white text-sm font-semibold"
+                >
+                  LinkedIn
+                </a>
+              </div>
             </div>
           </motion.div>
         )}

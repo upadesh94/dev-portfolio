@@ -71,8 +71,11 @@ export const PROFILE = {
   extendedBio:
     'I enjoy the complete software engineering lifecycle — from understanding a problem and designing clean architecture to implementation, performance experimentation, and deployment. My core curiosity sits at the intersection of AI/ML, interactive web engineering, mobile development, cloud fundamentals, and cybersecurity.',
   location: 'Chhatrapati Sambhaji Nagar, Maharashtra, India',
+  email: 'upadeshjanjal@gmail.com',
   github: 'https://github.com/upadesh94',
   linkedin: 'https://www.linkedin.com/in/upadesh-janjal-a533ba324/',
+  resumeUrl: '/resume/Upadesh_Janjal_Resume.pdf',
+  resumeFileName: 'Upadesh_Janjal_Resume.pdf',
   education: {
     institution: 'Maharashtra Institute of Technology (MIT), Chhatrapati Sambhaji Nagar',
     degree: 'Undergraduate Engineering (AI & Data Science)',

@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
-import { Github, Linkedin, ArrowUpRight, Mail, Check, Copy } from 'lucide-react';
+import { Github, Linkedin, ArrowUpRight, Mail, Check, Copy, FileText, Download } from 'lucide-react';
 import { PROFILE } from '../data/portfolioData';
 import { ScrambleText } from './ScrambleText';
 
 export function ContactFooter() {
   const [selectedRole, setSelectedRole] = useState<string>(PROFILE.rolesOfInterest[0]);
   const [copied, setCopied] = useState(false);
+  const [copiedEmail, setCopiedEmail] = useState(false);
 
   const pitchText = `Hi Upadesh, I saw your portfolio and would love to connect regarding a ${selectedRole} opportunity.`;
 
@@ -15,6 +16,16 @@ export function ContactFooter() {
       await navigator.clipboard.writeText(pitchText);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard API unavailable in restricted contexts
+    }
+  };
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(PROFILE.email);
+      setCopiedEmail(true);
+      setTimeout(() => setCopiedEmail(false), 2000);
     } catch {
       // Clipboard API unavailable in restricted contexts
     }
@@ -38,9 +49,36 @@ export function ContactFooter() {
               Open for Internships &amp; Software Roles.
             </h2>
             <p className="text-[var(--text-secondary)] text-sm sm:text-base max-w-prose leading-[1.6]">
-              Select a role topic to prepare a quick intro message or connect directly via
-              GitHub or LinkedIn.
+              Select a role topic to prepare a quick intro message or reach out directly via
+              email, GitHub, or LinkedIn.
             </p>
+
+            {/* Direct Contact Email Card */}
+            <div className="inline-flex flex-wrap items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+              <Mail className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+              <a
+                href={`mailto:${PROFILE.email}`}
+                className="font-mono text-xs sm:text-sm text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors"
+              >
+                {PROFILE.email}
+              </a>
+              <button
+                type="button"
+                onClick={handleCopyEmail}
+                className="ml-1 inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[11px] font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer"
+                aria-label="Copy email address"
+              >
+                {copiedEmail ? (
+                  <>
+                    <Check className="w-3 h-3 text-[var(--status-success)]" /> Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3 h-3" /> Copy
+                  </>
+                )}
+              </button>
+            </div>
 
             <div>
               <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-2.5">
@@ -70,12 +108,14 @@ export function ContactFooter() {
 
           <div className="lg:col-span-5 space-y-4">
             <div className="hairline-card rounded-2xl p-4 space-y-3">
-              <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)]">
-                <span>Quick Intro Draft</span>
+              <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--text-muted)]">
+                <span className="truncate">
+                  Draft · <span className="text-[var(--text-primary)]">{PROFILE.email}</span>
+                </span>
                 <button
                   type="button"
                   onClick={handleCopyPitch}
-                  className="inline-flex items-center gap-1 text-[var(--accent-primary)] hover:opacity-80 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-[var(--accent-primary)] hover:opacity-80 cursor-pointer shrink-0"
                 >
                   {copied ? (
                     <>
@@ -112,13 +152,30 @@ export function ContactFooter() {
                 LinkedIn
               </a>
               <a
-                href={`mailto:?subject=${encodeURIComponent(
+                href={PROFILE.resumeUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold text-sm hover:border-[var(--accent-primary)] transition-colors"
+              >
+                <FileText className="w-4 h-4 text-[var(--accent-primary)]" />
+                View Resume
+              </a>
+              <a
+                href={PROFILE.resumeUrl}
+                download={PROFILE.resumeFileName}
+                className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold text-sm hover:border-[var(--accent-primary)] transition-colors"
+              >
+                <Download className="w-4 h-4 text-[var(--status-success)]" />
+                Download PDF
+              </a>
+              <a
+                href={`mailto:${PROFILE.email}?subject=${encodeURIComponent(
                   `${selectedRole} — Portfolio Inquiry`
                 )}&body=${encodeURIComponent(pitchText)}`}
                 className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[var(--accent-primary)] text-white font-semibold text-sm hover:bg-[var(--accent-primary-hover)] transition-colors"
               >
                 <Mail className="w-4 h-4" />
-                Open Email Draft
+                Email {PROFILE.email}
               </a>
             </div>
           </div>

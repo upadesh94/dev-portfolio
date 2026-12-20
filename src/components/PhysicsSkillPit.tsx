@@ -23,7 +23,10 @@ const PHYSICS_PILLS = [
 export function PhysicsSkillPit() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const pillRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const inView = useInView(containerRef, { once: true, amount: 0.25 });
+  const hasEntered = useInView(containerRef, { once: true, amount: 0.2 });
+  const isVisible = useInView(containerRef, { margin: '100px' });
+  const isVisibleRef = useRef(isVisible);
+  isVisibleRef.current = isVisible;
   const [reducedMotion, setReducedMotion] = useState(false);
   const [dropKey, setDropKey] = useState(0);
 
@@ -32,7 +35,7 @@ export function PhysicsSkillPit() {
   }, []);
 
   useEffect(() => {
-    if (!inView || reducedMotion) return;
+    if (!hasEntered || reducedMotion) return;
     const container = containerRef.current;
     if (!container) return;
 
@@ -74,10 +77,17 @@ export function PhysicsSkillPit() {
       { isStatic: true, restitution: 0.5 }
     );
 
-    const bodies = PHYSICS_PILLS.map((pill, idx) => {
+    // Read pill dimensions once up front to avoid forced layout thrashing every frame
+    const pillSizes = PHYSICS_PILLS.map((_, idx) => {
       const el = pillRefs.current[idx];
-      const pillW = el ? el.offsetWidth : 108;
-      const pillH = el ? el.offsetHeight : 36;
+      return {
+        w: el ? el.offsetWidth : 108,
+        h: el ? el.offsetHeight : 36,
+      };
+    });
+
+    const bodies = PHYSICS_PILLS.map((_, idx) => {
+      const { w: pillW, h: pillH } = pillSizes[idx];
       const cols = Math.max(3, Math.floor(width / 130));
       const col = idx % cols;
       const row = Math.floor(idx / cols);
@@ -119,16 +129,20 @@ export function PhysicsSkillPit() {
 
     let rafId = 0;
     const step = () => {
-      Matter.Engine.update(engine, 1000 / 60);
+      if (isVisibleRef.current) {
+        Matter.Engine.update(engine, 1000 / 60);
 
-      bodies.forEach((body, idx) => {
-        const el = pillRefs.current[idx];
-        if (!el) return;
-        const x = body.position.x - el.offsetWidth / 2;
-        const y = body.position.y - el.offsetHeight / 2;
-        el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${body.angle.toFixed(3)}rad)`;
-        el.style.opacity = '1';
-      });
+        for (let idx = 0; idx < bodies.length; idx++) {
+          const el = pillRefs.current[idx];
+          if (!el) continue;
+          const body = bodies[idx];
+          const size = pillSizes[idx];
+          const x = body.position.x - size.w / 2;
+          const y = body.position.y - size.h / 2;
+          el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${body.angle.toFixed(3)}rad)`;
+          el.style.opacity = '1';
+        }
+      }
 
       rafId = requestAnimationFrame(step);
     };
@@ -139,7 +153,7 @@ export function PhysicsSkillPit() {
       Matter.World.clear(engine.world, false);
       Matter.Engine.clear(engine);
     };
-  }, [inView, reducedMotion, dropKey]);
+  }, [hasEntered, reducedMotion, dropKey]);
 
   if (reducedMotion) {
     return (

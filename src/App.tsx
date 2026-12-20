@@ -32,6 +32,8 @@ export default function App() {
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // Keep native compositor-thread momentum scrolling on touch/mobile devices
+    if (!window.matchMedia('(pointer: fine)').matches) return;
 
     const lenis = new Lenis({
       lerp: 0.08,

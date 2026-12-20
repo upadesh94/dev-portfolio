@@ -15,14 +15,19 @@ export function AnimatedGridBackground({ pulseSpeed = 1 }: AnimatedGridBackgroun
 
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden">
-      {/* Subtle 20s drifting ambient gradient layers */}
+      {/* Smooth radial-gradient ambient orbs (zero expensive CSS blur filter on mobile GPUs) */}
       <div
-        className="animate-aurora absolute -top-24 -left-24 w-[380px] h-[380px] rounded-full opacity-[0.07] dark:opacity-[0.09] blur-[110px]"
-        style={{ backgroundColor: 'var(--accent-ai)' }}
+        className="animate-aurora absolute -top-28 -left-28 w-[420px] h-[420px] rounded-full opacity-[0.12] dark:opacity-[0.16] will-change-transform"
+        style={{
+          background: 'radial-gradient(circle, var(--accent-ai) 0%, transparent 68%)',
+        }}
       />
       <div
-        style={{ animationDelay: '-10s', backgroundColor: 'var(--accent-primary)' }}
-        className="animate-aurora absolute -bottom-24 -right-24 w-[380px] h-[380px] rounded-full opacity-[0.07] dark:opacity-[0.09] blur-[110px]"
+        style={{
+          animationDelay: '-10s',
+          background: 'radial-gradient(circle, var(--accent-primary) 0%, transparent 68%)',
+        }}
+        className="animate-aurora absolute -bottom-28 -right-28 w-[420px] h-[420px] rounded-full opacity-[0.12] dark:opacity-[0.16] will-change-transform"
       />
 
       <div className="absolute inset-0 bg-grid-pattern opacity-100" />

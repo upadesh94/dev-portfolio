@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
 import { ABILITY_PILLARS, PROJECTS } from '../data/portfolioData';
@@ -28,7 +28,30 @@ interface SkillsSectionProps {
 
 export function SkillsSection({ orbitSpeed = 1, gridSpeed = 1 }: SkillsSectionProps) {
   const { isDark } = useTheme();
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const [shouldLoadHeavy, setShouldLoadHeavy] = useState(false);
   const [activeId, setActiveId] = useState<string>(ABILITY_PILLARS[0].id);
+
+  // Defer downloading & compiling Three.js / Matter.js until user scrolls near #abilities
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || shouldLoadHeavy) return;
+    if (!('IntersectionObserver' in window)) {
+      setShouldLoadHeavy(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setShouldLoadHeavy(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '600px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [shouldLoadHeavy]);
   const activePillar =
     ABILITY_PILLARS.find((p) => p.id === activeId) ?? ABILITY_PILLARS[0];
 
@@ -59,6 +82,7 @@ export function SkillsSection({ orbitSpeed = 1, gridSpeed = 1 }: SkillsSectionPr
 
   return (
     <section
+      ref={sectionRef}
       id="abilities"
       className="relative py-24 sm:py-28 px-4 sm:px-6 overflow-hidden border-b border-[var(--border-hairline)]"
     >
@@ -87,15 +111,21 @@ export function SkillsSection({ orbitSpeed = 1, gridSpeed = 1 }: SkillsSectionPr
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 h-[460px] sm:h-[540px] w-full relative">
-            <Suspense
-              fallback={
-                <div className="w-full h-full rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/50 animate-pulse flex items-center justify-center">
-                  <span className="font-mono text-xs text-[var(--text-muted)]">Loading 3D viewport…</span>
-                </div>
-              }
-            >
-              <AbilityOrbit3D activeId={activeId} onSelect={setActiveId} orbitSpeed={orbitSpeed} />
-            </Suspense>
+            {shouldLoadHeavy ? (
+              <Suspense
+                fallback={
+                  <div className="w-full h-full rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/50 animate-pulse flex items-center justify-center">
+                    <span className="font-mono text-xs text-[var(--text-muted)]">Loading 3D viewport…</span>
+                  </div>
+                }
+              >
+                <AbilityOrbit3D activeId={activeId} onSelect={setActiveId} orbitSpeed={orbitSpeed} />
+              </Suspense>
+            ) : (
+              <div className="w-full h-full rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/40 flex items-center justify-center">
+                <span className="font-mono text-xs text-[var(--text-muted)]">3D Viewport Ready</span>
+              </div>
+            )}
           </div>
 
           <div className="lg:col-span-6 flex flex-col gap-6">
@@ -256,13 +286,17 @@ export function SkillsSection({ orbitSpeed = 1, gridSpeed = 1 }: SkillsSectionPr
 
         {/* Matter.js 2D Physics Tech Stack Playground (Spec Section 2.13) */}
         <div className="mt-12">
-          <Suspense
-            fallback={
-              <div className="w-full h-[260px] rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/40 animate-pulse" />
-            }
-          >
-            <PhysicsSkillPit />
-          </Suspense>
+          {shouldLoadHeavy ? (
+            <Suspense
+              fallback={
+                <div className="w-full h-[260px] rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/40 animate-pulse" />
+              }
+            >
+              <PhysicsSkillPit />
+            </Suspense>
+          ) : (
+            <div className="w-full h-[260px] rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/30" />
+          )}
         </div>
       </div>
     </section>

@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { MotionPathPlugin } from 'gsap/MotionPathPlugin';
 import { SkipForward, X } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
+import { getDeviceTier } from '../utils/deviceTier';
 
 gsap.registerPlugin(MotionPathPlugin);
 
@@ -554,14 +555,14 @@ export function SiteAssemblyIntro({ onComplete }: SiteAssemblyIntroProps) {
               } else if (spec.mode === 'image') {
                 gsap.fromTo(
                   targetEl,
-                  { scale: 0.94, filter: 'blur(4px)' },
+                  { scale: 0.94, opacity: 0.72 },
                   {
                     scale: 1,
-                    filter: 'blur(0px)',
+                    opacity: 1,
                     duration: 0.42,
                     ease: 'power3.out',
                     onComplete: () => {
-                      gsap.set(targetEl, { clearProps: 'scale,filter' });
+                      gsap.set(targetEl, { clearProps: 'scale,opacity' });
                     },
                   }
                 );
@@ -612,11 +613,12 @@ export function SiteAssemblyIntro({ onComplete }: SiteAssemblyIntroProps) {
     const canvas = trailCanvasRef.current;
     if (!canvas) return;
 
+    const tier = getDeviceTier();
     const resize = () => {
       const w = window.innerWidth;
       const h = window.innerHeight;
       resizeRef.current = { w, h };
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, tier.maxDpr);
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);
       canvas.style.width = `${w}px`;
@@ -630,10 +632,20 @@ export function SiteAssemblyIntro({ onComplete }: SiteAssemblyIntroProps) {
     window.addEventListener('resize', resize);
 
     const ctx2d = canvas.getContext('2d');
+    let wasDirty = false;
     const tick = () => {
       const { w, h } = resizeRef.current;
-      if (ctx2d) {
+      let hasTrail = false;
+      for (const agent of AGENTS) {
+        if (trailsRef.current[agent.id].length > 0) {
+          hasTrail = true;
+          break;
+        }
+      }
+
+      if (ctx2d && (hasTrail || wasDirty)) {
         ctx2d.clearRect(0, 0, w, h);
+        let stillDrawing = false;
         for (const agent of AGENTS) {
           const arr = trailsRef.current[agent.id];
           for (let i = arr.length - 1; i >= 0; i--) {
@@ -641,6 +653,7 @@ export function SiteAssemblyIntro({ onComplete }: SiteAssemblyIntroProps) {
             if (arr[i].alpha <= 0) arr.splice(i, 1);
           }
           if (arr.length > 26) arr.splice(0, arr.length - 26);
+          if (arr.length > 0) stillDrawing = true;
           if (arr.length < 2) continue;
 
           ctx2d.save();
@@ -660,6 +673,7 @@ export function SiteAssemblyIntro({ onComplete }: SiteAssemblyIntroProps) {
           }
           ctx2d.restore();
         }
+        wasDirty = stillDrawing;
       }
 
       // Keep every active selection box pinned to its real DOM element while scrolling!
@@ -907,7 +921,7 @@ export function SiteAssemblyIntro({ onComplete }: SiteAssemblyIntroProps) {
           95,
           () => {
             spawnTrackedBox(portrait.el, portrait.rect, agentColor('image'), 'Image · porfileImage.webp', 0.72, -16);
-            gsap.fromTo(portrait.el, { opacity: 0, scale: 0.82, filter: 'blur(9px)' }, { opacity: 1, scale: 1, filter: 'blur(0px)', duration: 0.6, ease: 'power3.out' });
+            gsap.fromTo(portrait.el, { opacity: 0, scale: 0.84 }, { opacity: 1, scale: 1, duration: 0.56, ease: 'power3.out' });
           }
         );
       }
