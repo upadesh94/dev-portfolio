@@ -85,7 +85,7 @@ export function ContactFooter() {
                 Role Topic
               </p>
               <div className="flex flex-wrap gap-2">
-                {PROFILE.rolesOfInterest.slice(0, 5).map((role) => {
+                {PROFILE.rolesOfInterest.map((role) => {
                   const active = role === selectedRole;
                   return (
                     <button

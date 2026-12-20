@@ -8,13 +8,9 @@ const C = {
   cobalt: '#3B82F6',
   cyan: '#38BDF8',
   amber: '#F59E0B',
-  graphite: '#1B1D23',
-  teal: '#2DD4BF',
-  pcb: '#0A0B0D',
 };
 
 const anodized = { color: C.slate, metalness: 0.9, roughness: 0.35 } as const;
-const brushed = { color: '#2A2D35', metalness: 1, roughness: 0.45 } as const;
 const amberMetal = {
   color: C.amber,
   metalness: 1,
@@ -149,104 +145,6 @@ export function ArchitecturalCore({ speed = 1 }: { speed?: number }) {
 
       <pointLight color={C.cobalt} intensity={5} distance={3.5} />
       <pointLight color={C.cyan} intensity={3} distance={2.5} position={[0.3, 0.4, 0.2]} />
-    </group>
-  );
-}
-
-/* =========================================================
-   OPTION 2 — Modular AI + IoT Hardware Artifact
-   ========================================================= */
-export function ModularHardwareArtifact({ speed = 1 }: { speed?: number }) {
-  const root = useRef<THREE.Group>(null);
-  const lattice = useRef<THREE.Group>(null);
-
-  useFrame((s, dt) => {
-    if (root.current) {
-      root.current.rotation.y += dt * 0.12 * speed;
-    }
-    if (lattice.current) {
-      lattice.current.rotation.y += dt * 0.28 * speed;
-      lattice.current.position.y = 1.55 + Math.sin(s.clock.elapsedTime * 1.1 * speed) * 0.05;
-    }
-  });
-
-  const pinsL = useMemo(() => Array.from({ length: 15 }, (_, i) => -0.66 + i * 0.0943), []);
-  const lat = useMemo(() => {
-    const pts: [number, number, number][] = [];
-    const n = 2; // 5x5x5 light-weight lattice
-    for (let x = -n; x <= n; x++)
-      for (let y = -n; y <= n; y++)
-        for (let z = -n; z <= n; z++) pts.push([x * 0.21, y * 0.21, z * 0.21]);
-    return pts;
-  }, []);
-
-  return (
-    <group ref={root} position={[0, -0.75, 0]} scale={0.9}>
-      {/* Plinth */}
-      <RoundedSlab args={[2.6, 0.18, 2.6]} radius={0.02} position={[0, -0.09, 0]}>
-        <meshStandardMaterial color="#8A8F99" metalness={0.8} roughness={0.4} />
-      </RoundedSlab>
-
-      {/* Graphite cube housing */}
-      <RoundedSlab args={[1.6, 0.9, 1.6]} radius={0.015} position={[0, 0.45, 0]}>
-        <meshStandardMaterial color={C.graphite} metalness={0.6} roughness={0.55} />
-      </RoundedSlab>
-
-      {/* Exposed ESP32-style board */}
-      <group position={[0, 0.91, 0]}>
-        <RoundedSlab args={[1.45, 0.035, 1.0]} radius={0.008}>
-          <meshStandardMaterial color={C.pcb} roughness={0.85} metalness={0.1} />
-        </RoundedSlab>
-
-        <mesh position={[-0.2, 0.05, 0]}>
-          <boxGeometry args={[0.6, 0.06, 0.5]} />
-          <meshStandardMaterial {...brushed} />
-        </mesh>
-
-        <mesh position={[0.52, 0.022, 0]}>
-          <boxGeometry args={[0.3, 0.008, 0.5]} />
-          <meshStandardMaterial {...amberMetal} />
-        </mesh>
-
-        {[-0.3, -0.15, 0, 0.15, 0.3].map((z, i) => (
-          <mesh key={i} position={[0.2, 0.021, z]}>
-            <boxGeometry args={[0.35, 0.004, 0.012]} />
-            <meshStandardMaterial {...amberMetal} />
-          </mesh>
-        ))}
-
-        {pinsL.map((x, i) => (
-          <group key={i}>
-            <mesh position={[x, 0.05, 0.46]}>
-              <boxGeometry args={[0.03, 0.08, 0.03]} />
-              <meshStandardMaterial {...amberMetal} />
-            </mesh>
-            <mesh position={[x, 0.05, -0.46]}>
-              <boxGeometry args={[0.03, 0.08, 0.03]} />
-              <meshStandardMaterial {...amberMetal} />
-            </mesh>
-          </group>
-        ))}
-      </group>
-
-      {/* Floating holographic glass lattice */}
-      <group ref={lattice} position={[0, 1.55, 0]}>
-        {lat.map((p, i) => (
-          <mesh key={i} position={p} scale={0.55}>
-            <boxGeometry args={[0.14, 0.14, 0.14]} />
-            <meshPhysicalMaterial
-              color={i % 2 ? C.teal : C.cobalt}
-              transmission={0.9}
-              thickness={0.4}
-              roughness={0.1}
-              ior={1.5}
-              transparent
-              opacity={0.85}
-            />
-          </mesh>
-        ))}
-        <pointLight color={C.teal} intensity={4} distance={3} />
-      </group>
     </group>
   );
 }

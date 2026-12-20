@@ -77,12 +77,18 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)] relative overflow-x-hidden transition-colors duration-300">
       <LiquidGlassFilter />
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[200] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-[var(--accent-primary)] focus:text-white focus:font-semibold focus:text-sm focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
       <SiteAssemblyIntro onComplete={handleAssemblyComplete} />
       <PageTransitionOverlay transitionLabel={transitionLabel} />
       <MouseEffects />
       <ScrollProgressBar />
       <Navbar onNavigate={handleNavigate} isAssembling={isAssembling} />
-      <main>
+      <main id="main-content">
         <HeroScene isAssembling={isAssembling} />
         <TechMarquee />
         <ShowcaseSlider />

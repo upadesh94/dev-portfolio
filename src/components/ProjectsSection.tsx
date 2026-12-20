@@ -1,4 +1,4 @@
-import { MouseEvent, useMemo, useRef, useState } from 'react';
+import { MouseEvent, useEffect, useMemo, useRef, useState } from 'react';
 import {
   motion,
   AnimatePresence,
@@ -184,6 +184,15 @@ export function ProjectsSection() {
   const [hoveredArchiveId, setHoveredArchiveId] = useState<string | null>(null);
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
 
+  useEffect(() => {
+    if (!activeProject) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveProject(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeProject]);
+
   const filteredProjects = useMemo(() => {
     if (selectedCategory === 'All') return PROJECTS;
     return PROJECTS.filter((p) => p.category === selectedCategory);
@@ -340,6 +349,9 @@ export function ProjectsSection() {
             className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
           >
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label={activeProject.title}
               layoutId={`project-card-${activeProject.id}`}
               transition={{ type: 'spring', stiffness: 400, damping: 35, mass: 1 }}
               onClick={(e) => e.stopPropagation()}
