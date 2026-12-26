@@ -50,6 +50,7 @@ export interface CertificateItem {
   issuer: string;
   date: string;
   badge: string;
+  kind?: 'certification' | 'simulation';
   scoreOrDetails: string;
   image: string;
   accent: string;
@@ -98,7 +99,18 @@ export const PROFILE = {
     batch: 'A2',
   },
   careerObjective:
-    'Seeking software development, AI/ML, data analytics, or full-stack engineering roles where I can apply my engineering foundation, ship meaningful products, and learn alongside experienced teams.',
+    'Final-year AI & Data Science student (fresher) seeking internship or entry-level opportunities in software, AI/ML, or full-stack engineering where I can contribute to practical systems and learn with experienced teams.',
+  primaryRoles: [
+    'Software Developer Intern',
+    'AI / Machine Learning Intern',
+    'Full-Stack Developer Intern',
+  ],
+  secondaryRoles: [
+    'Python Developer Intern',
+    'Data Analyst Intern',
+    'Web Developer Intern',
+    'Android / Application Developer Intern',
+  ],
   rolesOfInterest: [
     'Software Developer Intern',
     'AI / Machine Learning Intern',
@@ -513,6 +525,7 @@ export const CERTIFICATES: CertificateItem[] = [
     issuer: 'NPTEL · IIT Kanpur (SWAYAM)',
     date: 'Aug–Oct 2025 (8 Weeks)',
     badge: 'Elite · 73%',
+    kind: 'certification',
     scoreOrDetails: 'Assignments 25/25 · Proctored Exam 48/75',
     image: '/images/certificates/Artifical-Intellience-in-Industrial&Management.webp',
     accent: '#38BDF8',
@@ -524,6 +537,7 @@ export const CERTIFICATES: CertificateItem[] = [
     issuer: 'NPTEL · IIT Madras (SWAYAM)',
     date: 'Jan–Feb 2025 (4 Weeks)',
     badge: 'Elite · 72%',
+    kind: 'certification',
     scoreOrDetails: 'Assignments 17.5/25 · Proctored Exam 54.69/75',
     image: '/images/certificates/Python-for-data-science.webp',
     accent: '#34D399',
@@ -535,6 +549,7 @@ export const CERTIFICATES: CertificateItem[] = [
     issuer: 'Tata · Forage',
     date: 'September 6, 2026',
     badge: 'Certificate of Completion',
+    kind: 'simulation',
     scoreOrDetails: 'EDA & Risk Profiling · AI Delinquency Prediction · Storytelling',
     image: '/images/certificates/GenAi-Powerd-data-analytics.webp',
     accent: '#818CF8',
