@@ -14,8 +14,8 @@
     --bg-subtle: #EEF1F6;
     --text-primary: #0F172A;
     --text-secondary: #334155;
-    --text-muted: #64748B;
-    --border-hairline: rgba(15, 23, 42, 0.10);
+    --text-muted: #475569;
+    --border-hairline: rgba(15, 23, 42, 0.12);
 
     /* Semantic Palette (Light) */
     --accent-primary: #2563EB;
@@ -42,8 +42,8 @@
     --bg-subtle: #1A1E2A;
     --text-primary: #F1F5F9;
     --text-secondary: #CBD5E1;
-    --text-muted: #94A3B8;
-    --border-hairline: rgba(241, 245, 249, 0.11);
+    --text-muted: #9FB0C7;
+    --border-hairline: rgba(241, 245, 249, 0.13);
 
     /* Semantic Palette (Dark) */
     --accent-primary: #3B82F6;
@@ -202,6 +202,48 @@ html.site-assembling .custom-cursor-layer {
 
 .hairline-card:hover {
   border-color: color-mix(in srgb, var(--accent-primary) 45%, transparent);
+}
+
+/* Shared reusable UI token classes for consistent Phase 02+ styling */
+.ui-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent-primary);
+}
+
+.ui-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  background-color: #2563EB;
+  color: #FFFFFF;
+  font-weight: 600;
+  transition: background-color 0.2s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.ui-btn-primary:hover {
+  background-color: #1D4ED8;
+}
+
+.ui-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font-weight: 600;
+  transition: border-color 0.2s cubic-bezier(0.2, 0, 0, 1), color 0.2s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.ui-btn-secondary:hover {
+  border-color: var(--accent-primary);
 }
 
 /* Bento 1px Border Spotlight using --mouse-x / --mouse-y CSS vars */

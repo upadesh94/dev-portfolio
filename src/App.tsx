@@ -118,7 +118,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)] relative overflow-x-hidden transition-colors duration-300">
+      <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)] relative overflow-x-clip transition-colors duration-300">
       <LiquidGlassFilter />
       <a
         href="#main-content"
