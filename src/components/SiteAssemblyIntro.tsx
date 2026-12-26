@@ -238,8 +238,11 @@ export function SiteAssemblyIntro({ onComplete }: SiteAssemblyIntroProps) {
       alive: boolean;
     }>
   >([]);
+  const wakeTickerRef = useRef<() => void>(() => {});
 
   const [phase, setPhase] = useState<'hero' | 'scroll' | 'dismissed'>('hero');
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
   const [statusVisible, setStatusVisible] = useState(true);
   const [statusText, setStatusText] = useState('5 agents assembling hero…');
   const isDarkRef = useRef(isDark);
@@ -340,7 +343,10 @@ export function SiteAssemblyIntro({ onComplete }: SiteAssemblyIntroProps) {
       fxLayer.appendChild(box);
 
       const entry = el ? { el, box, pad, alive: true } : null;
-      if (entry) trackedBoxesRef.current.push(entry);
+      if (entry) {
+        trackedBoxesRef.current.push(entry);
+        wakeTickerRef.current();
+      }
 
       gsap.fromTo(
         box,
@@ -518,6 +524,7 @@ export function SiteAssemblyIntro({ onComplete }: SiteAssemblyIntroProps) {
             const last = arr[arr.length - 1];
             if (!last || Math.hypot(x - last.x, y - last.y) > 2.5) {
               arr.push({ x, y, alpha: 0.72 });
+              wakeTickerRef.current();
             }
           },
           onComplete: () => {
@@ -633,7 +640,21 @@ export function SiteAssemblyIntro({ onComplete }: SiteAssemblyIntroProps) {
 
     const ctx2d = canvas.getContext('2d');
     let wasDirty = false;
+    let tickerRunning = false;
+
+    const stopTicker = () => {
+      if (tickerRunning) {
+        gsap.ticker.remove(tick);
+        tickerRunning = false;
+      }
+    };
+
     const tick = () => {
+      if (document.hidden) {
+        stopTicker();
+        return;
+      }
+
       const { w, h } = resizeRef.current;
       let hasTrail = false;
       for (const agent of AGENTS) {
@@ -643,9 +664,9 @@ export function SiteAssemblyIntro({ onComplete }: SiteAssemblyIntroProps) {
         }
       }
 
+      let stillDrawing = false;
       if (ctx2d && (hasTrail || wasDirty)) {
         ctx2d.clearRect(0, 0, w, h);
-        let stillDrawing = false;
         for (const agent of AGENTS) {
           const arr = trailsRef.current[agent.id];
           for (let i = arr.length - 1; i >= 0; i--) {
@@ -690,12 +711,47 @@ export function SiteAssemblyIntro({ onComplete }: SiteAssemblyIntroProps) {
         b.box.style.width = `${live.width + b.pad * 2}px`;
         b.box.style.height = `${live.height + b.pad * 2}px`;
       }
+
+      // Go completely idle when no trails, boxes, or hero animation need ticking
+      if (!stillDrawing && !wasDirty && boxes.length === 0 && phaseRef.current !== 'hero') {
+        stopTicker();
+      }
     };
 
-    gsap.ticker.add(tick);
+    const wakeTicker = () => {
+      if (!tickerRunning && !document.hidden) {
+        tickerRunning = true;
+        gsap.ticker.add(tick);
+      }
+    };
+    wakeTickerRef.current = wakeTicker;
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        stopTicker();
+      } else if (
+        phaseRef.current === 'hero' ||
+        trackedBoxesRef.current.length > 0 ||
+        AGENTS.some((a) => trailsRef.current[a.id].length > 0)
+      ) {
+        wakeTicker();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    if (
+      phaseRef.current === 'hero' ||
+      trackedBoxesRef.current.length > 0 ||
+      AGENTS.some((a) => trailsRef.current[a.id].length > 0)
+    ) {
+      wakeTicker();
+    }
+
     return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('resize', resize);
-      gsap.ticker.remove(tick);
+      stopTicker();
+      wakeTickerRef.current = () => {};
     };
   }, [phase]);
 
@@ -816,6 +872,7 @@ export function SiteAssemblyIntro({ onComplete }: SiteAssemblyIntroProps) {
               const last = arr[arr.length - 1];
               if (!last || Math.hypot(gx - last.x, gy - last.y) > 2.5) {
                 arr.push({ x: gx, y: gy, alpha: 0.78 });
+                wakeTickerRef.current();
               }
             },
             onComplete: () => {

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { motion, AnimatePresence, MotionValue, useScroll, useTransform } from 'motion/react';
+import { motion, AnimatePresence, MotionValue, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { PROFILE } from '../data/portfolioData';
 import { AnimatedCounter } from './AnimatedCounter';
 import { ScrambleText } from './ScrambleText';
@@ -13,9 +13,13 @@ function ScrubWord({
   progress: MotionValue<number>;
   range: [number, number];
 }) {
+  const prefersReducedMotion = useReducedMotion();
   const opacity = useTransform(progress, range, [0.25, 1]);
   return (
-    <motion.span style={{ opacity }} className="inline-block mr-[0.28em]">
+    <motion.span
+      style={prefersReducedMotion ? undefined : { opacity }}
+      className="inline-block mr-[0.28em]"
+    >
       {word}
     </motion.span>
   );
@@ -23,6 +27,7 @@ function ScrubWord({
 
 export function AboutEducation() {
   const bioRef = useRef<HTMLDivElement | null>(null);
+  const prefersReducedMotion = useReducedMotion();
   const [photoMode, setPhotoMode] = useState<'portrait' | 'hackathon'>('portrait');
   const { scrollYProgress } = useScroll({
     target: bioRef,
@@ -81,25 +86,31 @@ export function AboutEducation() {
               </AnimatePresence>
             </div>
 
-            <div className="inline-flex p-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[11px] font-mono">
+            <div
+              role="group"
+              aria-label="Profile photo mode"
+              className="inline-flex p-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[11px] font-mono"
+            >
               <button
                 type="button"
+                aria-pressed={photoMode === 'portrait'}
                 onClick={() => setPhotoMode('portrait')}
-                className={`px-3 py-1 rounded-lg transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
                   photoMode === 'portrait'
-                    ? 'bg-[var(--accent-primary)] text-white font-semibold'
-                    : 'text-[var(--text-muted)]'
+                    ? 'bg-[#2563EB] text-white font-semibold'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 Portrait
               </button>
               <button
                 type="button"
+                aria-pressed={photoMode === 'hackathon'}
                 onClick={() => setPhotoMode('hackathon')}
-                className={`px-3 py-1 rounded-lg transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
                   photoMode === 'hackathon'
-                    ? 'bg-[var(--accent-primary)] text-white font-semibold'
-                    : 'text-[var(--text-muted)]'
+                    ? 'bg-[#2563EB] text-white font-semibold'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 Hackathon
@@ -147,7 +158,7 @@ export function AboutEducation() {
                 </div>
                 <div className="text-right">
                   <p className="font-display text-3xl font-bold text-[var(--status-success)]">
-                    <AnimatedCounter value={9.26} decimals={2} />
+                    <AnimatedCounter value={Number(PROFILE.education.cgpa)} decimals={2} />
                   </p>
                   <p className="font-mono text-[11px] text-[var(--text-muted)]">CGPA / 10.0</p>
                 </div>
@@ -155,10 +166,10 @@ export function AboutEducation() {
 
               <div className="h-1.5 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
                 <motion.div
-                  initial={{ width: 0 }}
-                  whileInView={{ width: '92.6%' }}
+                  initial={prefersReducedMotion ? false : { width: 0 }}
+                  whileInView={{ width: `${Math.min(100, Number(PROFILE.education.cgpa) * 10)}%` }}
                   viewport={{ once: true, amount: 0.4 }}
-                  transition={{ duration: 1.0, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: prefersReducedMotion ? 0 : 1.0, ease: [0.22, 1, 0.36, 1] }}
                   className="h-full rounded-full bg-gradient-to-r from-[var(--accent-primary)] to-[var(--status-success)]"
                 />
               </div>
@@ -184,22 +195,44 @@ export function AboutEducation() {
                 </div>
               </dl>
 
-              <div className="pt-4 border-t border-[var(--border-hairline)]">
-                <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-2.5">
+              <div className="pt-4 border-t border-[var(--border-hairline)] space-y-3">
+                <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
                   Career Objective &amp; Target Roles
                 </p>
-                <p className="text-sm text-[var(--text-secondary)] max-w-prose leading-[1.6] mb-3">
+                <p className="text-sm text-[var(--text-secondary)] max-w-prose leading-[1.6]">
                   {PROFILE.careerObjective}
                 </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {PROFILE.rolesOfInterest.map((role) => (
-                    <span
-                      key={role}
-                      className="px-2.5 py-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-xs text-[var(--text-primary)]"
-                    >
-                      {role}
-                    </span>
-                  ))}
+                <div className="space-y-2.5 pt-1">
+                  <div>
+                    <p className="font-mono text-[11px] text-[var(--accent-primary)] mb-1.5 font-medium">
+                      Primary Focus
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {PROFILE.primaryRoles.map((role) => (
+                        <span
+                          key={role}
+                          className="px-2.5 py-1 rounded-lg border border-[var(--accent-primary)]/35 bg-[var(--accent-primary)]/10 text-xs font-medium text-[var(--text-primary)]"
+                        >
+                          {role}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <p className="font-mono text-[11px] text-[var(--text-muted)] mb-1.5">
+                      Secondary Interests
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {PROFILE.secondaryRoles.map((role) => (
+                        <span
+                          key={role}
+                          className="px-2.5 py-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-xs text-[var(--text-secondary)]"
+                        >
+                          {role}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
