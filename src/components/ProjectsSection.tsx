@@ -288,7 +288,7 @@ export function ProjectsSection() {
                       <motion.span
                         layoutId="active-project-filter"
                         transition={{ type: 'spring', stiffness: 400, damping: 35, mass: 1 }}
-                        className="absolute inset-0 rounded-lg bg-[var(--accent-primary)]"
+                        className="absolute inset-0 rounded-lg bg-[#2563EB]"
                       />
                     )}
                     <span
@@ -311,10 +311,10 @@ export function ProjectsSection() {
                 onClick={() => setViewMode('grid')}
                 aria-label="Grid view"
                 aria-pressed={viewMode === 'grid'}
-                className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                className={`p-2 rounded-lg transition-colors cursor-pointer ${
                   viewMode === 'grid'
-                    ? 'bg-[var(--accent-primary)] text-white'
-                    : 'text-[var(--text-muted)]'
+                    ? 'bg-[#2563EB] text-white'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <LayoutGrid className="w-4 h-4" />
@@ -324,10 +324,10 @@ export function ProjectsSection() {
                 onClick={() => setViewMode('archive')}
                 aria-label="Archive list view"
                 aria-pressed={viewMode === 'archive'}
-                className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                className={`p-2 rounded-lg transition-colors cursor-pointer ${
                   viewMode === 'archive'
-                    ? 'bg-[var(--accent-primary)] text-white'
-                    : 'text-[var(--text-muted)]'
+                    ? 'bg-[#2563EB] text-white'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <List className="w-4 h-4" />

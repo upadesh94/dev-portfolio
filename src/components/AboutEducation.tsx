@@ -86,25 +86,31 @@ export function AboutEducation() {
               </AnimatePresence>
             </div>
 
-            <div className="inline-flex p-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[11px] font-mono">
+            <div
+              role="group"
+              aria-label="Profile photo mode"
+              className="inline-flex p-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[11px] font-mono"
+            >
               <button
                 type="button"
+                aria-pressed={photoMode === 'portrait'}
                 onClick={() => setPhotoMode('portrait')}
-                className={`px-3 py-1 rounded-lg transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
                   photoMode === 'portrait'
-                    ? 'bg-[var(--accent-primary)] text-white font-semibold'
-                    : 'text-[var(--text-muted)]'
+                    ? 'bg-[#2563EB] text-white font-semibold'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 Portrait
               </button>
               <button
                 type="button"
+                aria-pressed={photoMode === 'hackathon'}
                 onClick={() => setPhotoMode('hackathon')}
-                className={`px-3 py-1 rounded-lg transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
                   photoMode === 'hackathon'
-                    ? 'bg-[var(--accent-primary)] text-white font-semibold'
-                    : 'text-[var(--text-muted)]'
+                    ? 'bg-[#2563EB] text-white font-semibold'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 Hackathon

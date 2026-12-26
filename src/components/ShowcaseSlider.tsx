@@ -189,7 +189,7 @@ export function ShowcaseSlider() {
                     href={active.repoUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="group/repo inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--accent-primary)] text-white font-semibold text-sm hover:bg-[var(--accent-primary-hover)] transition-colors"
+                    className="group/repo ui-btn-primary px-5 py-2.5 text-sm"
                   >
                     Repository{' '}
                     <ExternalLink className="w-4 h-4 transition-transform duration-200 group-hover/repo:translate-x-[3px] group-hover/repo:-translate-y-[3px]" />
@@ -208,6 +208,15 @@ export function ShowcaseSlider() {
               aria-valuemax={visualProjects.length}
               aria-valuenow={currentIndex + 1}
               tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowRight') {
+                  e.preventDefault();
+                  paginate(1);
+                } else if (e.key === 'ArrowLeft') {
+                  e.preventDefault();
+                  paginate(-1);
+                }
+              }}
               onClick={(e) => {
                 const rect = e.currentTarget.getBoundingClientRect();
                 const ratio = Math.max(0, Math.min(0.999, (e.clientX - rect.left) / rect.width));
