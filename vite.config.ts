@@ -10,6 +10,7 @@ export default defineConfig({
         manualChunks: {
           'vendor-three': ['three', '@react-three/fiber', 'three-stdlib', 'camera-controls'],
           'vendor-motion': ['motion', 'lenis'],
+          'vendor-gsap': ['gsap'],
           'vendor-matter': ['matter-js'],
         },
       },
