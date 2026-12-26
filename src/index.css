@@ -175,7 +175,7 @@ html.site-assembling .custom-cursor-layer {
   transition: background-color 0.25s cubic-bezier(0.2, 0, 0, 1), border-color 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
 
-/* Desktop fine-pointer only: enable SVG refraction filter where GPUs handle it smoothly */
+/* Desktop fine-pointer only: stronger GPU-composited blur without SVG displacement readback */
 @media (pointer: fine) and (min-width: 1024px) {
   .glass-panel {
     backdrop-filter: blur(20px) saturate(150%);
@@ -183,8 +183,8 @@ html.site-assembling .custom-cursor-layer {
   }
 
   .liquid-glass-pill {
-    backdrop-filter: blur(22px) saturate(165%) url(#liquid-glass-refraction);
-    -webkit-backdrop-filter: blur(22px) saturate(165%);
+    backdrop-filter: blur(18px) saturate(165%);
+    -webkit-backdrop-filter: blur(18px) saturate(165%);
   }
 }
 
@@ -244,15 +244,6 @@ html.site-assembling .custom-cursor-layer {
 
 .ui-btn-secondary:hover {
   border-color: var(--accent-primary);
-}
-
-/* Bento 1px Border Spotlight using --mouse-x / --mouse-y CSS vars */
-.bento-border-spotlight {
-  background: radial-gradient(
-    360px circle at var(--mouse-x, -300px) var(--mouse-y, -300px),
-    color-mix(in srgb, var(--accent-primary) 28%, transparent),
-    transparent 42%
-  );
 }
 
 @keyframes aurora-drift {

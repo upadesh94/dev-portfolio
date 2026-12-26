@@ -1,6 +1,5 @@
-import { Component, MouseEvent, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { Component, MouseEvent, ReactNode, Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence, useInView, useScroll, useTransform } from 'motion/react';
-import { ShaderGradientCanvas, ShaderGradient } from '@shadergradient/react';
 import { ArrowDown, ArrowUpRight, FileText, Palette } from 'lucide-react';
 import { CERTIFICATES, PROFILE, PROJECTS } from '../data/portfolioData';
 import { AnimatedCounter } from './AnimatedCounter';
@@ -8,6 +7,11 @@ import { Magnetic } from './Magnetic';
 import { ScrambleText } from './ScrambleText';
 import { useTheme } from '../context/ThemeContext';
 import { getDeviceTier } from '../utils/deviceTier';
+import { usePageVisible } from '../utils/usePageVisible';
+
+const HeroShaderBackground = lazy(() =>
+  import('./HeroShaderBackground').then((m) => ({ default: m.HeroShaderBackground }))
+);
 
 const PRIMARY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -79,6 +83,94 @@ function SignatureStrokeSVG() {
   );
 }
 
+function RotatingDomainText({
+  isAssembling,
+  active,
+}: {
+  isAssembling: boolean;
+  active: boolean;
+}) {
+  const [domainIndex, setDomainIndex] = useState(0);
+
+  useEffect(() => {
+    if (!active) return;
+    const interval = window.setInterval(() => {
+      setDomainIndex((prev) => (prev + 1) % ROTATING_DOMAINS.length);
+    }, 2800);
+    return () => window.clearInterval(interval);
+  }, [active]);
+
+  return (
+    <motion.div
+      data-assemble="hero-focus"
+      initial={isAssembling ? false : { opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, delay: 0.28, ease: PRIMARY_EASE }}
+      aria-live="off"
+      className="pt-1 flex flex-wrap items-center gap-2 text-xs sm:text-sm font-medium text-[var(--text-muted)] min-h-[1.75rem]"
+    >
+      <span className="font-mono uppercase tracking-wider text-[11px]">Focus /</span>
+      <AnimatePresence mode="wait">
+        <motion.span
+          key={ROTATING_DOMAINS[domainIndex]}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.22, ease: PRIMARY_EASE }}
+          className="font-mono text-[var(--accent-ai)]"
+        >
+          {ROTATING_DOMAINS[domainIndex]}
+        </motion.span>
+      </AnimatePresence>
+    </motion.div>
+  );
+}
+
+function DirectionalPrimaryCta() {
+  const rippleRef = useRef<HTMLSpanElement | null>(null);
+
+  const handleDirectionalEnter = (e: MouseEvent<HTMLAnchorElement>) => {
+    const el = rippleRef.current;
+    if (!el) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    el.style.left = `${x}%`;
+    el.style.top = `${y}%`;
+    el.style.transform = 'translate(-50%, -50%) scale(2.5)';
+  };
+
+  const handleDirectionalLeave = () => {
+    if (rippleRef.current) {
+      rippleRef.current.style.transform = 'translate(-50%, -50%) scale(0)';
+    }
+  };
+
+  return (
+    <a
+      data-assemble="cta-primary"
+      href="#projects"
+      onMouseEnter={handleDirectionalEnter}
+      onMouseLeave={handleDirectionalLeave}
+      className="relative overflow-hidden ui-btn-primary px-5 py-3 text-sm"
+    >
+      <span
+        ref={rippleRef}
+        style={{
+          left: '50%',
+          top: '50%',
+          transform: 'translate(-50%, -50%) scale(0)',
+        }}
+        className="pointer-events-none absolute w-24 h-24 rounded-full bg-white/20 transition-transform duration-400 ease-out"
+      />
+      <span className="relative z-10 inline-flex items-center gap-2">
+        Selected Work
+        <ArrowDown className="w-4 h-4" />
+      </span>
+    </a>
+  );
+}
+
 export function HeroScene({
   shaderSpeed = 0.25,
   isAssembling = false,
@@ -87,6 +179,7 @@ export function HeroScene({
   isAssembling?: boolean;
 }) {
   const { isDark } = useTheme();
+  const pageVisible = usePageVisible();
   const tier = useMemo(() => getDeviceTier(), []);
   const heroRef = useRef<HTMLElement | null>(null);
   const heroInView = useInView(heroRef, { margin: '120px' });
@@ -96,25 +189,35 @@ export function HeroScene({
   });
   const portraitParallaxY = useTransform(scrollYProgress, [0, 1], [0, 48]);
 
-  const [domainIndex, setDomainIndex] = useState(0);
   const [themeIndex, setThemeIndex] = useState(0);
-  const [btnOrigin, setBtnOrigin] = useState({ x: 50, y: 50, hovered: false });
+  const [mountShader, setMountShader] = useState(false);
 
+  // Defer WebGL shader chunk load until after first paint so Hero text & portrait paint immediately
   useEffect(() => {
-    const interval = setInterval(() => {
-      setDomainIndex((prev) => (prev + 1) % ROTATING_DOMAINS.length);
-    }, 2800);
-    return () => clearInterval(interval);
-  }, []);
+    let cancelled = false;
+    const activate = () => {
+      if (!cancelled) setMountShader(true);
+    };
 
-  const handleDirectionalEnter = (e: MouseEvent<HTMLAnchorElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    setBtnOrigin({
-      x: ((e.clientX - rect.left) / rect.width) * 100,
-      y: ((e.clientY - rect.top) / rect.height) * 100,
-      hovered: true,
-    });
-  };
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    if ((tier.isMobile || tier.isLowEnd) && win.requestIdleCallback) {
+      const idleId = win.requestIdleCallback(activate, { timeout: 1200 });
+      return () => {
+        cancelled = true;
+        win.cancelIdleCallback?.(idleId);
+      };
+    }
+
+    const timer = window.setTimeout(activate, tier.isMobile || tier.isLowEnd ? 180 : 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [tier.isLowEnd, tier.isMobile]);
 
   const currentTheme = SHADER_THEMES[themeIndex];
   const activeColors = isDark ? currentTheme.dark : currentTheme.light;
@@ -125,44 +228,28 @@ export function HeroScene({
       id="home"
       className="relative min-h-screen flex items-center pt-28 pb-20 px-4 sm:px-6 overflow-hidden border-b border-[var(--border-hairline)]"
     >
-      <div data-assemble="shader-bg" className="absolute inset-0 -z-10">
-        <CanvasErrorBoundary isDark={isDark}>
-          <ShaderGradientCanvas
-            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
-            pixelDensity={tier.shaderPixelDensity}
-            fov={45}
-            pointerEvents="none"
-          >
-            <ShaderGradient
-              control="props"
-              type="waterPlane"
-              animate={heroInView ? 'on' : 'off'}
-              enableTransition
-              uSpeed={shaderSpeed}
-              uStrength={2.2}
-              uDensity={tier.isMobile ? 0.95 : 1.25}
-              uFrequency={4.5}
-              uAmplitude={0.9}
-              positionX={-0.3}
-              positionY={0.1}
-              positionZ={0}
-              rotationX={15}
-              rotationY={10}
-              rotationZ={40}
-              color1={activeColors.color1}
-              color2={activeColors.color2}
-              color3={activeColors.color3}
-              reflection={0.18}
-              lightType="3d"
-              brightness={isDark ? 0.85 : 1.05}
-              grain={tier.enableGrain ? 'on' : 'off'}
-              cAzimuthAngle={180}
-              cPolarAngle={90}
-              cDistance={3.6}
-              cameraZoom={1}
-            />
-          </ShaderGradientCanvas>
-        </CanvasErrorBoundary>
+      <div
+        data-assemble="shader-bg"
+        className="absolute inset-0 -z-10"
+        style={{
+          background: `radial-gradient(ellipse 85% 75% at 72% 38%, ${activeColors.color1} 0%, ${activeColors.color2} 52%, ${activeColors.color3} 100%)`,
+        }}
+      >
+        {mountShader && (
+          <CanvasErrorBoundary isDark={isDark}>
+            <Suspense fallback={null}>
+              <HeroShaderBackground
+                pixelDensity={tier.shaderPixelDensity}
+                animate={heroInView && pageVisible}
+                shaderSpeed={shaderSpeed}
+                isMobile={tier.isMobile}
+                enableGrain={tier.enableGrain}
+                isDark={isDark}
+                colors={activeColors}
+              />
+            </Suspense>
+          </CanvasErrorBoundary>
+        )}
         <div
           className={`absolute inset-0 transition-colors duration-300 ${
             isDark
@@ -239,29 +326,11 @@ export function HeroScene({
               </p>
             </motion.div>
 
-            {/* Supporting rotating technical domains */}
-            <motion.div
-              data-assemble="hero-focus"
-              initial={isAssembling ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, delay: 0.28, ease: PRIMARY_EASE }}
-              aria-live="off"
-              className="pt-1 flex flex-wrap items-center gap-2 text-xs sm:text-sm font-medium text-[var(--text-muted)] min-h-[1.75rem]"
-            >
-              <span className="font-mono uppercase tracking-wider text-[11px]">Focus /</span>
-              <AnimatePresence mode="wait">
-                <motion.span
-                  key={ROTATING_DOMAINS[domainIndex]}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.22, ease: PRIMARY_EASE }}
-                  className="font-mono text-[var(--accent-ai)]"
-                >
-                  {ROTATING_DOMAINS[domainIndex]}
-                </motion.span>
-              </AnimatePresence>
-            </motion.div>
+            {/* Supporting rotating technical domains (isolated so ticks never reconcile WebGL) */}
+            <RotatingDomainText
+              isAssembling={isAssembling}
+              active={heroInView && pageVisible}
+            />
           </div>
 
           <motion.p
@@ -282,28 +351,7 @@ export function HeroScene({
             className="flex flex-wrap items-center gap-3 pt-1"
           >
             <Magnetic>
-              <a
-                data-assemble="cta-primary"
-                href="#projects"
-                onMouseEnter={handleDirectionalEnter}
-                onMouseLeave={() => setBtnOrigin((prev) => ({ ...prev, hovered: false }))}
-                className="relative overflow-hidden ui-btn-primary px-5 py-3 text-sm"
-              >
-                <span
-                  style={{
-                    left: `${btnOrigin.x}%`,
-                    top: `${btnOrigin.y}%`,
-                    transform: btnOrigin.hovered
-                      ? 'translate(-50%, -50%) scale(2.5)'
-                      : 'translate(-50%, -50%) scale(0)',
-                  }}
-                  className="pointer-events-none absolute w-24 h-24 rounded-full bg-white/20 transition-transform duration-400 ease-out"
-                />
-                <span className="relative z-10 inline-flex items-center gap-2">
-                  Selected Work
-                  <ArrowDown className="w-4 h-4" />
-                </span>
-              </a>
+              <DirectionalPrimaryCta />
             </Magnetic>
 
             <Magnetic>

@@ -1,22 +1,34 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   motion,
   AnimatePresence,
+  useInView,
   useMotionValue,
   useVelocity,
   useTransform,
+  useReducedMotion,
   PanInfo,
 } from 'motion/react';
 import { ChevronLeft, ChevronRight, Pause, Play, ExternalLink } from 'lucide-react';
 import { PROJECTS } from '../data/portfolioData';
 import { ScrambleText } from './ScrambleText';
 import { PhoneMockup678 } from './PhoneMockup678';
+import { usePageVisible } from '../utils/usePageVisible';
 
 export function ShowcaseSlider() {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const sectionInView = useInView(sectionRef, { margin: '100px' });
+  const pageVisible = usePageVisible();
+  const prefersReducedMotion = useReducedMotion();
+
   const visualProjects = PROJECTS.filter((p) => Boolean(p.image));
   const [currentIndex, setCurrentIndex] = useState(0);
   const [direction, setDirection] = useState(1);
   const [autoPlay, setAutoPlay] = useState(true);
+
+  useEffect(() => {
+    if (prefersReducedMotion) setAutoPlay(false);
+  }, [prefersReducedMotion]);
 
   const dragX = useMotionValue(0);
   const dragVelocity = useVelocity(dragX);
@@ -28,21 +40,32 @@ export function ShowcaseSlider() {
   };
 
   useEffect(() => {
-    if (!autoPlay || visualProjects.length === 0) return;
-    const timer = setInterval(() => {
+    if (!autoPlay || !sectionInView || !pageVisible || prefersReducedMotion || visualProjects.length === 0) {
+      return;
+    }
+    const timer = window.setInterval(() => {
       paginate(1);
     }, 4500);
-    return () => clearInterval(timer);
-  }, [autoPlay, visualProjects.length]);
+    return () => window.clearInterval(timer);
+  }, [autoPlay, sectionInView, pageVisible, prefersReducedMotion, visualProjects.length]);
 
   useEffect(() => {
+    if (!sectionInView) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target?.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]') ||
+        document.querySelector('[role="dialog"]')
+      ) {
+        return;
+      }
       if (e.key === 'ArrowRight') paginate(1);
       if (e.key === 'ArrowLeft') paginate(-1);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [visualProjects.length]);
+  }, [sectionInView, visualProjects.length]);
 
   const active = visualProjects[currentIndex];
   if (!active) return null;
@@ -60,6 +83,7 @@ export function ShowcaseSlider() {
 
   return (
     <section
+      ref={sectionRef}
       id="showcase"
       className="relative py-24 sm:py-28 px-4 sm:px-6 border-b border-[var(--border-hairline)]"
     >

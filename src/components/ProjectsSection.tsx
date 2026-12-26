@@ -53,18 +53,34 @@ interface SpotlightCardProps {
   onSelect: (project: ProjectItem) => void;
 }
 
+function ParallaxPhoneThumb({ src, alt }: { src: string; alt: string }) {
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const { scrollYProgress } = useScroll({
+    target: wrapRef,
+    offset: ['start end', 'end start'],
+  });
+  const thumbParallaxY = useTransform(scrollYProgress, [0, 1], [-18, 18]);
+
+  return (
+    <div
+      ref={wrapRef}
+      className="relative h-48 rounded-xl overflow-hidden bg-[var(--bg-subtle)] border border-[var(--border-hairline)] flex items-center justify-center py-3 px-4"
+    >
+      <motion.div
+        style={{ y: thumbParallaxY }}
+        className="h-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+      >
+        <PhoneMockup678 src={src} alt={alt} size="sm" className="h-full" />
+      </motion.div>
+    </div>
+  );
+}
+
 function SpotlightProjectCard({ project, index, onSelect }: SpotlightCardProps) {
-  const cardRef = useRef<HTMLElement | null>(null);
   const prefersReducedMotion = useReducedMotion();
   const mouseX = useMotionValue(-300);
   const mouseY = useMotionValue(-300);
   const domainColor = CATEGORY_COLOR_VAR[project.category];
-
-  const { scrollYProgress } = useScroll({
-    target: cardRef,
-    offset: ['start end', 'end start'],
-  });
-  const thumbParallaxY = useTransform(scrollYProgress, [0, 1], [-18, 18]);
 
   const spotlight = useMotionTemplate`radial-gradient(320px circle at ${mouseX}px ${mouseY}px, rgba(59, 130, 246, 0.08), transparent 75%)`;
   const borderSpotlight = useMotionTemplate`radial-gradient(280px circle at ${mouseX}px ${mouseY}px, rgba(59, 130, 246, 0.35), transparent 60%)`;
@@ -80,7 +96,6 @@ function SpotlightProjectCard({ project, index, onSelect }: SpotlightCardProps) 
 
   return (
     <motion.article
-      ref={cardRef}
       layout="position"
       data-cursor="VIEW CASE"
       tabIndex={0}
@@ -125,19 +140,7 @@ function SpotlightProjectCard({ project, index, onSelect }: SpotlightCardProps) 
         </div>
 
         {project.image ? (
-          <div className="relative h-48 rounded-xl overflow-hidden bg-[var(--bg-subtle)] border border-[var(--border-hairline)] flex items-center justify-center py-3 px-4">
-            <motion.div
-              style={{ y: thumbParallaxY }}
-              className="h-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
-            >
-              <PhoneMockup678
-                src={project.image}
-                alt={`${project.title} preview`}
-                size="sm"
-                className="h-full"
-              />
-            </motion.div>
-          </div>
+          <ParallaxPhoneThumb src={project.image} alt={`${project.title} preview`} />
         ) : (
           <div className="relative h-48 rounded-xl overflow-hidden bg-[var(--bg-subtle)] border border-[var(--border-hairline)] p-4 flex flex-col justify-between">
             <div className="pointer-events-none absolute inset-0 bg-grid-pattern opacity-70" />

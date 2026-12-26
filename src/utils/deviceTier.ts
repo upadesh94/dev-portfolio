@@ -51,7 +51,7 @@ export function getDeviceTier(): DeviceTier {
     isMobile,
     isLowEnd,
     shaderPixelDensity: isLowEnd ? 0.6 : isMobile ? 0.72 : 1.05,
-    maxDpr: isLowEnd ? 1 : isMobile ? 1.25 : 2,
+    maxDpr: isLowEnd ? 1 : isMobile ? 1.25 : 1.5,
     particleCount: isLowEnd ? 56 : isMobile ? 84 : 160,
     antialias3D: !isLowEnd && !isMobile,
     enableGrain: !isLowEnd && !isMobile,

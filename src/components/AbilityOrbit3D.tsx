@@ -23,6 +23,7 @@ import {
 } from './DomainModels3D';
 import { useTheme } from '../context/ThemeContext';
 import { getDeviceTier } from '../utils/deviceTier';
+import { usePageVisible } from '../utils/usePageVisible';
 
 CameraControls.install({ THREE });
 
@@ -392,8 +393,16 @@ interface CameraRigProps {
   focusCenter: boolean;
 }
 
+function DemandInvalidator({ triggerKey }: { triggerKey: string }) {
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    invalidate();
+  }, [triggerKey, invalidate]);
+  return null;
+}
+
 function CameraRig({ activePillar, resetSignal, focusCenter }: CameraRigProps) {
-  const { camera, gl, size } = useThree();
+  const { camera, gl, size, invalidate } = useThree();
   const controlsRef = useRef<CameraControls | null>(null);
 
   useEffect(() => {
@@ -407,13 +416,19 @@ function CameraRig({ activePillar, resetSignal, focusCenter }: CameraRigProps) {
     controls.mouseButtons.wheel = CameraControls.ACTION.NONE;
     controls.touches.one = CameraControls.ACTION.TOUCH_ROTATE;
     controls.touches.two = CameraControls.ACTION.NONE;
+
+    const requestRender = () => invalidate();
+    controls.addEventListener('update', requestRender);
+    controls.addEventListener('control', requestRender);
     controlsRef.current = controls;
 
     return () => {
+      controls.removeEventListener('update', requestRender);
+      controls.removeEventListener('control', requestRender);
       controls.dispose();
       controlsRef.current = null;
     };
-  }, [camera, gl]);
+  }, [camera, gl, invalidate]);
 
   useEffect(() => {
     const controls = controlsRef.current;
@@ -422,12 +437,14 @@ function CameraRig({ activePillar, resetSignal, focusCenter }: CameraRigProps) {
       const dist = size.width < 520 ? 6.4 : 5.0;
       const elevation = activePillar.id === 'iot-security' ? 1.55 : activePillar.id === 'web-cloud' ? 0.95 : 0.45;
       controls.setLookAt(0, elevation, dist, 0, 0, 0, true);
+      invalidate();
       return;
     }
     const [nx, ny, nz] = activePillar.nodePosition;
     const camPos = new THREE.Vector3(nx * 0.55, ny * 0.45 + 0.55, nz * 0.45 + 5.8);
     controls.setLookAt(camPos.x, camPos.y, camPos.z, nx * 0.15, ny * 0.12, 0, true);
-  }, [activePillar, focusCenter, size.width]);
+    invalidate();
+  }, [activePillar, focusCenter, size.width, invalidate]);
 
   useEffect(() => {
     if (resetSignal === 0) return;
@@ -438,10 +455,13 @@ function CameraRig({ activePillar, resetSignal, focusCenter }: CameraRigProps) {
     } else {
       controlsRef.current?.setLookAt(0, 0.7, 6.2, 0, 0, 0, true);
     }
-  }, [resetSignal, focusCenter, activePillar.id, size.width]);
+    invalidate();
+  }, [resetSignal, focusCenter, activePillar.id, size.width, invalidate]);
 
   useFrame((_, delta) => {
-    controlsRef.current?.update(Math.min(delta, 0.05));
+    if (controlsRef.current?.update(Math.min(delta, 0.05))) {
+      invalidate();
+    }
   });
 
   return null;
@@ -516,8 +536,31 @@ function HologramShowcase({
 
   const hoverTarget = useRef(0);
   const mouseTarget = useRef(new THREE.Vector2(0.5, 0.5));
+  const maxScrollRef = useRef(1);
+  const invalidate = useThree((s) => s.invalidate);
 
   const [texture, setTexture] = useState<THREE.CanvasTexture | null>(null);
+
+  // Cache total scrollable height to avoid forced layout reads (scrollHeight) inside useFrame
+  useEffect(() => {
+    const updateMaxScroll = () => {
+      maxScrollRef.current = Math.max(
+        1,
+        document.documentElement.scrollHeight - window.innerHeight
+      );
+    };
+    updateMaxScroll();
+    window.addEventListener('resize', updateMaxScroll, { passive: true });
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(updateMaxScroll);
+      ro.observe(document.body);
+    }
+    return () => {
+      window.removeEventListener('resize', updateMaxScroll);
+      ro?.disconnect();
+    };
+  }, []);
 
   const coreUniforms = useMemo(
     () => ({
@@ -579,10 +622,7 @@ function HologramShowcase({
 
   useFrame((state) => {
     const t = state.clock.getElapsedTime() * orbitSpeed;
-    const scrollProgress = Math.min(
-      1,
-      window.scrollY / Math.max(1, document.body.scrollHeight - window.innerHeight)
-    );
+    const scrollProgress = Math.min(1, window.scrollY / maxScrollRef.current);
 
     if (coreMatRef.current) {
       coreMatRef.current.uniforms.uTime.value = t;
@@ -648,13 +688,18 @@ function HologramShowcase({
             onPointerOver={() => {
               hoverTarget.current = 1;
               document.body.style.cursor = 'pointer';
+              invalidate();
             }}
             onPointerOut={() => {
               hoverTarget.current = 0;
               document.body.style.cursor = 'default';
+              invalidate();
             }}
             onPointerMove={(e) => {
-              if (e.uv) mouseTarget.current.copy(e.uv);
+              if (e.uv) {
+                mouseTarget.current.copy(e.uv);
+                invalidate();
+              }
             }}
           >
             <planeGeometry args={[2.56, 1.6, 36, 24]} />
@@ -901,6 +946,8 @@ function PillarNode({
 }: PillarNodeProps) {
   const groupRef = useRef<THREE.Group>(null);
   const pulseRef = useRef<THREE.Mesh>(null);
+  const worldPosVecRef = useRef(new THREE.Vector3());
+  const pulseTempVecRef = useRef(new THREE.Vector3());
   const [curveObj, setCurveObj] = useState<THREE.Line | null>(null);
   const [curve, setCurve] = useState<THREE.QuadraticBezierCurve3 | null>(null);
 
@@ -946,12 +993,13 @@ function PillarNode({
     const pz = pillar.nodePosition[2] * positionScale;
     if (groupRef.current) {
       groupRef.current.position.set(px, py, pz);
-      worldPosMap.current[pillar.id] = new THREE.Vector3(px, py + 0.42, pz);
+      worldPosVecRef.current.set(px, py + 0.42, pz);
+      worldPosMap.current[pillar.id] = worldPosVecRef.current;
     }
     if (pulseRef.current && curve) {
       const progress = (t * (isActive ? 0.65 : 0.28) + pillar.orbitRadius) % 1;
-      const pt = curve.getPoint(progress);
-      pulseRef.current.position.copy(pt);
+      curve.getPoint(progress, pulseTempVecRef.current);
+      pulseRef.current.position.copy(pulseTempVecRef.current);
     }
   });
 
@@ -1033,6 +1081,7 @@ function LabelProjector({
 }) {
   const { camera, size } = useThree();
   const tempVec = useMemo(() => new THREE.Vector3(), []);
+  const lastStateRef = useRef<Record<string, { x: number; y: number; behind: boolean }>>({});
 
   useFrame(() => {
     if (size.width === 0 || size.height === 0) return;
@@ -1047,6 +1096,17 @@ function LabelProjector({
       // collide with the top mode/Reset bar (top ~48px) or bottom hint pill (~44px).
       const x = Math.max(66, Math.min(size.width - 66, (tempVec.x * 0.5 + 0.5) * size.width));
       const y = Math.max(84, Math.min(size.height - 54, (-tempVec.y * 0.5 + 0.5) * size.height));
+
+      const prev = lastStateRef.current[pillar.id];
+      if (
+        prev &&
+        prev.behind === isBehind &&
+        Math.abs(x - prev.x) < 0.2 &&
+        Math.abs(y - prev.y) < 0.2
+      ) {
+        continue;
+      }
+      lastStateRef.current[pillar.id] = { x, y, behind: isBehind };
 
       el.style.opacity = isBehind ? '0' : '1';
       el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
@@ -1065,6 +1125,7 @@ interface AbilityOrbit3DProps {
 export function AbilityOrbit3D({ activeId, onSelect, orbitSpeed = 1 }: AbilityOrbit3DProps) {
   const { isDark } = useTheme();
   const prefersReducedMotion = useReducedMotion();
+  const pageVisible = usePageVisible();
   const tier = useMemo(() => getDeviceTier(), []);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inView = useInView(containerRef, { margin: '120px' });
@@ -1105,7 +1166,7 @@ export function AbilityOrbit3D({ activeId, onSelect, orbitSpeed = 1 }: AbilityOr
         <Canvas
           style={{ width: '100%', height: '100%', display: 'block', touchAction: 'pan-y' }}
           camera={{ position: [0, 0.7, 6.2], fov: 45 }}
-          frameloop={inView ? 'always' : 'demand'}
+          frameloop={inView && pageVisible && !motionPaused ? 'always' : 'demand'}
           dpr={[1, tier.maxDpr]}
           gl={{
             alpha: true,
@@ -1156,6 +1217,9 @@ export function AbilityOrbit3D({ activeId, onSelect, orbitSpeed = 1 }: AbilityOr
             activePillar={activePillar}
             resetSignal={resetSignal}
             focusCenter={modelMode === 'real'}
+          />
+          <DemandInvalidator
+            triggerKey={`${activeId}-${modelMode}-${isDark}-${resetSignal}-${effectiveSpeed}`}
           />
           <LabelProjector worldPosMap={worldPosMap} labelRefs={labelRefs} />
         </Canvas>
