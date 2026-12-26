@@ -1,13 +1,17 @@
-import { Component, MouseEvent, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { Component, MouseEvent, ReactNode, Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence, useInView, useScroll, useTransform } from 'motion/react';
-import { ShaderGradientCanvas, ShaderGradient } from '@shadergradient/react';
 import { ArrowDown, ArrowUpRight, FileText, Palette } from 'lucide-react';
-import { PROFILE } from '../data/portfolioData';
+import { CERTIFICATES, PROFILE, PROJECTS } from '../data/portfolioData';
 import { AnimatedCounter } from './AnimatedCounter';
 import { Magnetic } from './Magnetic';
 import { ScrambleText } from './ScrambleText';
 import { useTheme } from '../context/ThemeContext';
 import { getDeviceTier } from '../utils/deviceTier';
+import { usePageVisible } from '../utils/usePageVisible';
+
+const HeroShaderBackground = lazy(() =>
+  import('./HeroShaderBackground').then((m) => ({ default: m.HeroShaderBackground }))
+);
 
 const PRIMARY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -79,6 +83,94 @@ function SignatureStrokeSVG() {
   );
 }
 
+function RotatingDomainText({
+  isAssembling,
+  active,
+}: {
+  isAssembling: boolean;
+  active: boolean;
+}) {
+  const [domainIndex, setDomainIndex] = useState(0);
+
+  useEffect(() => {
+    if (!active) return;
+    const interval = window.setInterval(() => {
+      setDomainIndex((prev) => (prev + 1) % ROTATING_DOMAINS.length);
+    }, 2800);
+    return () => window.clearInterval(interval);
+  }, [active]);
+
+  return (
+    <motion.div
+      data-assemble="hero-focus"
+      initial={isAssembling ? false : { opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, delay: 0.28, ease: PRIMARY_EASE }}
+      aria-live="off"
+      className="pt-1 flex flex-wrap items-center gap-2 text-xs sm:text-sm font-medium text-[var(--text-muted)] min-h-[1.75rem]"
+    >
+      <span className="font-mono uppercase tracking-wider text-[11px]">Focus /</span>
+      <AnimatePresence mode="wait">
+        <motion.span
+          key={ROTATING_DOMAINS[domainIndex]}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.22, ease: PRIMARY_EASE }}
+          className="font-mono text-[var(--accent-ai)]"
+        >
+          {ROTATING_DOMAINS[domainIndex]}
+        </motion.span>
+      </AnimatePresence>
+    </motion.div>
+  );
+}
+
+function DirectionalPrimaryCta() {
+  const rippleRef = useRef<HTMLSpanElement | null>(null);
+
+  const handleDirectionalEnter = (e: MouseEvent<HTMLAnchorElement>) => {
+    const el = rippleRef.current;
+    if (!el) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    el.style.left = `${x}%`;
+    el.style.top = `${y}%`;
+    el.style.transform = 'translate(-50%, -50%) scale(2.5)';
+  };
+
+  const handleDirectionalLeave = () => {
+    if (rippleRef.current) {
+      rippleRef.current.style.transform = 'translate(-50%, -50%) scale(0)';
+    }
+  };
+
+  return (
+    <a
+      data-assemble="cta-primary"
+      href="#projects"
+      onMouseEnter={handleDirectionalEnter}
+      onMouseLeave={handleDirectionalLeave}
+      className="relative overflow-hidden ui-btn-primary px-5 py-3 text-sm"
+    >
+      <span
+        ref={rippleRef}
+        style={{
+          left: '50%',
+          top: '50%',
+          transform: 'translate(-50%, -50%) scale(0)',
+        }}
+        className="pointer-events-none absolute w-24 h-24 rounded-full bg-white/20 transition-transform duration-400 ease-out"
+      />
+      <span className="relative z-10 inline-flex items-center gap-2">
+        Selected Work
+        <ArrowDown className="w-4 h-4" />
+      </span>
+    </a>
+  );
+}
+
 export function HeroScene({
   shaderSpeed = 0.25,
   isAssembling = false,
@@ -87,6 +179,7 @@ export function HeroScene({
   isAssembling?: boolean;
 }) {
   const { isDark } = useTheme();
+  const pageVisible = usePageVisible();
   const tier = useMemo(() => getDeviceTier(), []);
   const heroRef = useRef<HTMLElement | null>(null);
   const heroInView = useInView(heroRef, { margin: '120px' });
@@ -96,25 +189,35 @@ export function HeroScene({
   });
   const portraitParallaxY = useTransform(scrollYProgress, [0, 1], [0, 48]);
 
-  const [domainIndex, setDomainIndex] = useState(0);
   const [themeIndex, setThemeIndex] = useState(0);
-  const [btnOrigin, setBtnOrigin] = useState({ x: 50, y: 50, hovered: false });
+  const [mountShader, setMountShader] = useState(false);
 
+  // Defer WebGL shader chunk load until after first paint so Hero text & portrait paint immediately
   useEffect(() => {
-    const interval = setInterval(() => {
-      setDomainIndex((prev) => (prev + 1) % ROTATING_DOMAINS.length);
-    }, 2800);
-    return () => clearInterval(interval);
-  }, []);
+    let cancelled = false;
+    const activate = () => {
+      if (!cancelled) setMountShader(true);
+    };
 
-  const handleDirectionalEnter = (e: MouseEvent<HTMLAnchorElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    setBtnOrigin({
-      x: ((e.clientX - rect.left) / rect.width) * 100,
-      y: ((e.clientY - rect.top) / rect.height) * 100,
-      hovered: true,
-    });
-  };
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    if ((tier.isMobile || tier.isLowEnd) && win.requestIdleCallback) {
+      const idleId = win.requestIdleCallback(activate, { timeout: 1200 });
+      return () => {
+        cancelled = true;
+        win.cancelIdleCallback?.(idleId);
+      };
+    }
+
+    const timer = window.setTimeout(activate, tier.isMobile || tier.isLowEnd ? 180 : 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [tier.isLowEnd, tier.isMobile]);
 
   const currentTheme = SHADER_THEMES[themeIndex];
   const activeColors = isDark ? currentTheme.dark : currentTheme.light;
@@ -125,44 +228,28 @@ export function HeroScene({
       id="home"
       className="relative min-h-screen flex items-center pt-28 pb-20 px-4 sm:px-6 overflow-hidden border-b border-[var(--border-hairline)]"
     >
-      <div data-assemble="shader-bg" className="absolute inset-0 -z-10">
-        <CanvasErrorBoundary isDark={isDark}>
-          <ShaderGradientCanvas
-            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
-            pixelDensity={tier.shaderPixelDensity}
-            fov={45}
-            pointerEvents="none"
-          >
-            <ShaderGradient
-              control="props"
-              type="waterPlane"
-              animate={heroInView ? 'on' : 'off'}
-              enableTransition
-              uSpeed={shaderSpeed}
-              uStrength={2.2}
-              uDensity={tier.isMobile ? 0.95 : 1.25}
-              uFrequency={4.5}
-              uAmplitude={0.9}
-              positionX={-0.3}
-              positionY={0.1}
-              positionZ={0}
-              rotationX={15}
-              rotationY={10}
-              rotationZ={40}
-              color1={activeColors.color1}
-              color2={activeColors.color2}
-              color3={activeColors.color3}
-              reflection={0.18}
-              lightType="3d"
-              brightness={isDark ? 0.85 : 1.05}
-              grain={tier.enableGrain ? 'on' : 'off'}
-              cAzimuthAngle={180}
-              cPolarAngle={90}
-              cDistance={3.6}
-              cameraZoom={1}
-            />
-          </ShaderGradientCanvas>
-        </CanvasErrorBoundary>
+      <div
+        data-assemble="shader-bg"
+        className="absolute inset-0 -z-10"
+        style={{
+          background: `radial-gradient(ellipse 85% 75% at 72% 38%, ${activeColors.color1} 0%, ${activeColors.color2} 52%, ${activeColors.color3} 100%)`,
+        }}
+      >
+        {mountShader && (
+          <CanvasErrorBoundary isDark={isDark}>
+            <Suspense fallback={null}>
+              <HeroShaderBackground
+                pixelDensity={tier.shaderPixelDensity}
+                animate={heroInView && pageVisible}
+                shaderSpeed={shaderSpeed}
+                isMobile={tier.isMobile}
+                enableGrain={tier.enableGrain}
+                isDark={isDark}
+                colors={activeColors}
+              />
+            </Suspense>
+          </CanvasErrorBoundary>
+        )}
         <div
           className={`absolute inset-0 transition-colors duration-300 ${
             isDark
@@ -198,51 +285,52 @@ export function HeroScene({
             </button>
           </div>
 
-          <div className="space-y-1">
-            <div className="overflow-hidden">
-              <motion.h1
-                data-assemble="hero-h1"
-                initial={isAssembling ? false : { y: '100%' }}
-                animate={{ y: '0%' }}
-                transition={{ duration: 0.55, delay: 0.06, ease: PRIMARY_EASE }}
-                className="font-display text-4xl sm:text-6xl font-bold tracking-[-0.03em] text-[var(--text-primary)] leading-[1.05] inline-block"
-              >
-                Upadesh
-              </motion.h1>
-            </div>
-            <div className="overflow-hidden">
-              <motion.p
-                data-assemble="hero-h2"
-                initial={isAssembling ? false : { y: '100%' }}
-                animate={{ y: '0%' }}
-                transition={{ duration: 0.55, delay: 0.14, ease: PRIMARY_EASE }}
-                className="font-display text-4xl sm:text-6xl font-bold tracking-[-0.03em] text-[var(--text-primary)] leading-[1.05] inline-block"
-              >
-                Janjal<span className="text-[var(--accent-primary)]">.</span>
-              </motion.p>
+          <div className="space-y-2">
+            <div className="space-y-0.5">
+              <div className="overflow-hidden">
+                <motion.h1
+                  data-assemble="hero-h1"
+                  initial={isAssembling ? false : { y: '100%' }}
+                  animate={{ y: '0%' }}
+                  transition={{ duration: 0.55, delay: 0.06, ease: PRIMARY_EASE }}
+                  className="font-display text-4xl sm:text-6xl font-bold tracking-[-0.03em] text-[var(--text-primary)] leading-[1.03] inline-block"
+                >
+                  Upadesh
+                </motion.h1>
+              </div>
+              <div className="overflow-hidden">
+                <motion.p
+                  data-assemble="hero-h2"
+                  initial={isAssembling ? false : { y: '100%' }}
+                  animate={{ y: '0%' }}
+                  transition={{ duration: 0.55, delay: 0.14, ease: PRIMARY_EASE }}
+                  className="font-display text-4xl sm:text-6xl font-bold tracking-[-0.03em] text-[var(--text-primary)] leading-[1.03] inline-block"
+                >
+                  Janjal<span className="text-[var(--accent-primary)]">.</span>
+                </motion.p>
+              </div>
             </div>
 
+            {/* Persistent primary role subtitle (remains readable while focus domains rotate) */}
             <motion.div
-              data-assemble="hero-focus"
-              initial={isAssembling ? false : { opacity: 0, y: 14 }}
+              initial={isAssembling ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.28, ease: PRIMARY_EASE }}
-              className="pt-3 flex flex-wrap items-center gap-2 text-base sm:text-lg font-medium text-[var(--text-primary)] min-h-[2rem]"
+              transition={{ duration: 0.45, delay: 0.22, ease: PRIMARY_EASE }}
+              className="pt-2 space-y-0.5"
             >
-              <span className="text-[var(--text-muted)]">Focus /</span>
-              <AnimatePresence mode="wait">
-                <motion.span
-                  key={ROTATING_DOMAINS[domainIndex]}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.24, ease: PRIMARY_EASE }}
-                  className="font-mono text-[var(--accent-ai)]"
-                >
-                  {ROTATING_DOMAINS[domainIndex]}
-                </motion.span>
-              </AnimatePresence>
+              <p className="font-display text-lg sm:text-xl font-semibold text-[var(--text-primary)] tracking-[-0.015em] leading-[1.3]">
+                AI &amp; Data Science Engineering Student
+              </p>
+              <p className="text-sm sm:text-base font-medium text-[var(--accent-primary)] leading-[1.4]">
+                Focused on AI/ML &amp; Full-Stack Development
+              </p>
             </motion.div>
+
+            {/* Supporting rotating technical domains (isolated so ticks never reconcile WebGL) */}
+            <RotatingDomainText
+              isAssembling={isAssembling}
+              active={heroInView && pageVisible}
+            />
           </div>
 
           <motion.p
@@ -263,49 +351,30 @@ export function HeroScene({
             className="flex flex-wrap items-center gap-3 pt-1"
           >
             <Magnetic>
-              <a
-                data-assemble="cta-primary"
-                href="#abilities"
-                onMouseEnter={handleDirectionalEnter}
-                onMouseLeave={() => setBtnOrigin((prev) => ({ ...prev, hovered: false }))}
-                className="relative overflow-hidden inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[var(--accent-primary)] text-white font-semibold text-sm transition-colors hover:bg-[var(--accent-primary-hover)]"
-              >
-                <span
-                  style={{
-                    left: `${btnOrigin.x}%`,
-                    top: `${btnOrigin.y}%`,
-                    transform: btnOrigin.hovered
-                      ? 'translate(-50%, -50%) scale(2.5)'
-                      : 'translate(-50%, -50%) scale(0)',
-                  }}
-                  className="pointer-events-none absolute w-24 h-24 rounded-full bg-white/20 transition-transform duration-400 ease-out"
-                />
-                <span className="relative z-10">Explore Abilities</span>
-              </a>
+              <DirectionalPrimaryCta />
             </Magnetic>
 
             <Magnetic>
               <a
                 data-assemble="cta-secondary"
-                href="#projects"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl liquid-glass-pill text-[var(--text-primary)] font-semibold text-sm hover:border-[var(--accent-primary)] transition-colors"
+                href={PROFILE.resumeUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="group inline-flex items-center gap-2 px-5 py-3 rounded-xl liquid-glass-pill text-[var(--text-primary)] font-semibold text-sm hover:border-[var(--accent-primary)] transition-colors"
               >
-                Selected Work
-                <ArrowDown className="w-4 h-4 text-[var(--accent-primary)]" />
+                <FileText className="w-4 h-4 text-[var(--accent-primary)]" />
+                Resume
+                <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-[2px] group-hover:-translate-y-[2px]" />
               </a>
             </Magnetic>
 
             <Magnetic>
               <a
                 data-assemble="cta-ghost"
-                href={PROFILE.resumeUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="group inline-flex items-center gap-1.5 px-3 py-3 text-sm font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+                href="#abilities"
+                className="inline-flex items-center gap-1.5 px-3 py-3 text-sm font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
               >
-                <FileText className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-                Resume
-                <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-[2px] group-hover:-translate-y-[2px]" />
+                Explore Abilities
               </a>
             </Magnetic>
 
@@ -314,7 +383,7 @@ export function HeroScene({
                 href={PROFILE.github}
                 target="_blank"
                 rel="noreferrer"
-                className="group inline-flex items-center gap-1 px-3 py-3 text-sm font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+                className="group inline-flex items-center gap-1 px-2.5 py-3 text-sm font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
               >
                 GitHub
                 <ArrowUpRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-[3px] group-hover:-translate-y-[3px]" />
@@ -331,26 +400,26 @@ export function HeroScene({
           >
             <div>
               <p className="font-display text-2xl font-bold text-[var(--text-primary)]">
-                <AnimatedCounter value={10} suffix="+" />
+                <AnimatedCounter value={PROJECTS.length} />
               </p>
-              <p className="text-[11px] font-mono text-[var(--text-muted)]">Projects</p>
+              <p className="text-[11px] font-mono text-[var(--text-muted)]">Listed Projects</p>
             </div>
             <div>
               <p className="font-display text-2xl font-bold text-[var(--status-success)]">
-                <AnimatedCounter value={9.26} decimals={2} />
+                <AnimatedCounter value={Number(PROFILE.education.cgpa)} decimals={2} />
               </p>
               <p className="text-[11px] font-mono text-[var(--text-muted)]">CGPA (Sem 7)</p>
             </div>
             <div>
               <p className="font-display text-2xl font-bold text-[var(--accent-ai)]">
-                <AnimatedCounter value={3} />
+                <AnimatedCounter value={CERTIFICATES.length} />
               </p>
-              <p className="text-[11px] font-mono text-[var(--text-muted)]">Verified Certs</p>
+              <p className="text-[11px] font-mono text-[var(--text-muted)]">Certificates</p>
             </div>
           </motion.div>
         </div>
 
-        {/* Right: Large, Boxless Portrait with Scroll Parallax Depth */}
+        {/* Right: Large, Boxless Portrait with Head-and-Shoulders Safe Framing */}
         <motion.div
           initial={isAssembling ? false : { clipPath: 'inset(8% 8% 8% 8%)', opacity: 0 }}
           animate={{ clipPath: 'inset(0% 0% 0% 0%)', opacity: 1 }}
@@ -360,7 +429,7 @@ export function HeroScene({
         >
           <div
             data-assemble="hero-portrait"
-            className="relative w-full max-w-[460px] lg:max-w-[520px] h-[440px] sm:h-[560px] lg:h-[620px] select-none"
+            className="relative w-full max-w-[440px] lg:max-w-[500px] aspect-[3/4] max-h-[620px] select-none"
             style={{
               WebkitMaskImage:
                 'radial-gradient(ellipse 68% 82% at 50% 44%, rgba(0,0,0,1) 46%, rgba(0,0,0,0.6) 70%, rgba(0,0,0,0) 96%)',
@@ -370,12 +439,12 @@ export function HeroScene({
           >
             <img
               src={PROFILE.portraitImage}
-              alt={PROFILE.name}
+              alt="Portrait of Upadesh Gajanan Janjal, final-year AI & Data Science engineering student"
               width={960}
               height={1419}
               fetchPriority="high"
               decoding="async"
-              className="w-full h-full object-cover object-[50%_18%] scale-[1.02]"
+              className="w-full h-full object-cover object-top scale-[1.02]"
             />
             <div
               className={`pointer-events-none absolute inset-0 ${

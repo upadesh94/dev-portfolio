@@ -24,6 +24,8 @@ export function MouseEffects() {
   const targetPos = useRef({ x: -400, y: -400 });
   const ringPos = useRef({ x: -400, y: -400 });
   const auraPos = useRef({ x: -400, y: -400 });
+  const cursorLabelRef = useRef<string | null>(null);
+  const isInteractiveRef = useRef(false);
 
   useEffect(() => {
     const finePointer = window.matchMedia('(pointer: fine)').matches;
@@ -31,43 +33,37 @@ export function MouseEffects() {
     if (!finePointer || reduced) return;
     setEnabled(true);
 
-    const handleMove = (e: PointerEvent) => {
-      targetPos.current = { x: e.clientX, y: e.clientY };
-      document.documentElement.style.setProperty('--mouse-x', `${e.clientX}px`);
-      document.documentElement.style.setProperty('--mouse-y', `${e.clientY}px`);
-
-      const target = e.target as HTMLElement | null;
-      const customCursorEl = target?.closest('[data-cursor]') as HTMLElement | null;
-      if (customCursorEl) {
-        setCursorLabel(customCursorEl.getAttribute('data-cursor'));
-        setIsInteractive(true);
-      } else {
-        setCursorLabel(null);
-        setIsInteractive(Boolean(target?.closest('a, button, input, [role="button"], [role="slider"]')));
-      }
-    };
-
-    const handleDown = () => setIsPressed(true);
-    const handleUp = () => setIsPressed(false);
-    const handleLeave = () => {
-      targetPos.current = { x: -400, y: -400 };
-      setCursorLabel(null);
-      setIsInteractive(false);
-    };
-
-    window.addEventListener('pointermove', handleMove, { passive: true });
-    window.addEventListener('pointerdown', handleDown, { passive: true });
-    window.addEventListener('pointerup', handleUp, { passive: true });
-    document.addEventListener('mouseleave', handleLeave);
-
     let rafId = 0;
-    const tick = () => {
-      // Snappy ring tracking (0.42) + silky spotlight aura (0.16)
-      ringPos.current.x += (targetPos.current.x - ringPos.current.x) * 0.42;
-      ringPos.current.y += (targetPos.current.y - ringPos.current.y) * 0.42;
 
-      auraPos.current.x += (targetPos.current.x - auraPos.current.x) * 0.16;
-      auraPos.current.y += (targetPos.current.y - auraPos.current.y) * 0.16;
+    const tick = () => {
+      if (document.hidden) {
+        rafId = 0;
+        return;
+      }
+
+      // Snappy ring tracking (0.42) + silky spotlight aura (0.16)
+      const dxR = targetPos.current.x - ringPos.current.x;
+      const dyR = targetPos.current.y - ringPos.current.y;
+      const dxA = targetPos.current.x - auraPos.current.x;
+      const dyA = targetPos.current.y - auraPos.current.y;
+
+      const settled =
+        Math.abs(dxR) < 0.15 &&
+        Math.abs(dyR) < 0.15 &&
+        Math.abs(dxA) < 0.15 &&
+        Math.abs(dyA) < 0.15;
+
+      if (settled) {
+        ringPos.current.x = targetPos.current.x;
+        ringPos.current.y = targetPos.current.y;
+        auraPos.current.x = targetPos.current.x;
+        auraPos.current.y = targetPos.current.y;
+      } else {
+        ringPos.current.x += dxR * 0.42;
+        ringPos.current.y += dyR * 0.42;
+        auraPos.current.x += dxA * 0.16;
+        auraPos.current.y += dyA * 0.16;
+      }
 
       if (ringRef.current) {
         ringRef.current.style.transform = `translate3d(${ringPos.current.x}px, ${ringPos.current.y}px, 0) translate(-50%, -50%)`;
@@ -79,16 +75,74 @@ export function MouseEffects() {
         auraRef.current.style.transform = `translate3d(${auraPos.current.x}px, ${auraPos.current.y}px, 0) translate(-50%, -50%)`;
       }
 
-      rafId = requestAnimationFrame(tick);
+      // Stop scheduling rAF while pointer is idle and followers have settled
+      rafId = settled ? 0 : requestAnimationFrame(tick);
     };
-    rafId = requestAnimationFrame(tick);
+
+    const wake = () => {
+      if (rafId === 0 && !document.hidden) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    const handleMove = (e: PointerEvent) => {
+      targetPos.current.x = e.clientX;
+      targetPos.current.y = e.clientY;
+      wake();
+
+      const target = e.target as HTMLElement | null;
+      const customCursorEl = target?.closest('[data-cursor]') as HTMLElement | null;
+      const nextLabel = customCursorEl ? customCursorEl.getAttribute('data-cursor') : null;
+      const nextInteractive = customCursorEl
+        ? true
+        : Boolean(target?.closest('a, button, input, [role="button"], [role="slider"]'));
+
+      if (nextLabel !== cursorLabelRef.current) {
+        cursorLabelRef.current = nextLabel;
+        setCursorLabel(nextLabel);
+      }
+      if (nextInteractive !== isInteractiveRef.current) {
+        isInteractiveRef.current = nextInteractive;
+        setIsInteractive(nextInteractive);
+      }
+    };
+
+    const handleDown = () => setIsPressed(true);
+    const handleUp = () => setIsPressed(false);
+    const handleLeave = () => {
+      targetPos.current.x = -400;
+      targetPos.current.y = -400;
+      wake();
+      if (cursorLabelRef.current !== null) {
+        cursorLabelRef.current = null;
+        setCursorLabel(null);
+      }
+      if (isInteractiveRef.current) {
+        isInteractiveRef.current = false;
+        setIsInteractive(false);
+      }
+    };
+
+    const handleVisibility = () => {
+      if (document.hidden && rafId !== 0) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    window.addEventListener('pointermove', handleMove, { passive: true });
+    window.addEventListener('pointerdown', handleDown, { passive: true });
+    window.addEventListener('pointerup', handleUp, { passive: true });
+    document.addEventListener('mouseleave', handleLeave);
+    document.addEventListener('visibilitychange', handleVisibility);
 
     return () => {
-      cancelAnimationFrame(rafId);
+      if (rafId !== 0) cancelAnimationFrame(rafId);
       window.removeEventListener('pointermove', handleMove);
       window.removeEventListener('pointerdown', handleDown);
       window.removeEventListener('pointerup', handleUp);
       document.removeEventListener('mouseleave', handleLeave);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, []);
 

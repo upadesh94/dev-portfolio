@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import Matter from 'matter-js';
 import { RotateCcw } from 'lucide-react';
 import { useInView } from 'motion/react';
+import { usePageVisible } from '../utils/usePageVisible';
 
 const PHYSICS_PILLS = [
   { label: 'Python', accent: 'var(--accent-ai)' },
@@ -25,10 +26,16 @@ export function PhysicsSkillPit() {
   const pillRefs = useRef<(HTMLDivElement | null)[]>([]);
   const hasEntered = useInView(containerRef, { once: true, amount: 0.2 });
   const isVisible = useInView(containerRef, { margin: '100px' });
-  const isVisibleRef = useRef(isVisible);
-  isVisibleRef.current = isVisible;
+  const pageVisible = usePageVisible();
   const [reducedMotion, setReducedMotion] = useState(false);
   const [dropKey, setDropKey] = useState(0);
+  const [simVersion, setSimVersion] = useState(0);
+
+  const simRef = useRef<{
+    engine: Matter.Engine;
+    bodies: Matter.Body[];
+    pillSizes: { w: number; h: number }[];
+  } | null>(null);
 
   useEffect(() => {
     setReducedMotion(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -127,21 +134,34 @@ export function PhysicsSkillPit() {
     });
     Matter.Composite.add(engine.world, mouseConstraint);
 
+    simRef.current = { engine, bodies, pillSizes };
+    setSimVersion((v) => v + 1);
+
+    return () => {
+      simRef.current = null;
+      Matter.World.clear(engine.world, false);
+      Matter.Engine.clear(engine);
+    };
+  }, [hasEntered, reducedMotion, dropKey]);
+
+  // Run physics rAF strictly while the pit is in viewport and the tab is visible
+  useEffect(() => {
+    const sim = simRef.current;
+    if (!sim || !isVisible || !pageVisible || reducedMotion) return;
+
     let rafId = 0;
     const step = () => {
-      if (isVisibleRef.current) {
-        Matter.Engine.update(engine, 1000 / 60);
+      Matter.Engine.update(sim.engine, 1000 / 60);
 
-        for (let idx = 0; idx < bodies.length; idx++) {
-          const el = pillRefs.current[idx];
-          if (!el) continue;
-          const body = bodies[idx];
-          const size = pillSizes[idx];
-          const x = body.position.x - size.w / 2;
-          const y = body.position.y - size.h / 2;
-          el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${body.angle.toFixed(3)}rad)`;
-          el.style.opacity = '1';
-        }
+      for (let idx = 0; idx < sim.bodies.length; idx++) {
+        const el = pillRefs.current[idx];
+        if (!el) continue;
+        const body = sim.bodies[idx];
+        const size = sim.pillSizes[idx];
+        const x = body.position.x - size.w / 2;
+        const y = body.position.y - size.h / 2;
+        el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${body.angle.toFixed(3)}rad)`;
+        el.style.opacity = '1';
       }
 
       rafId = requestAnimationFrame(step);
@@ -150,10 +170,8 @@ export function PhysicsSkillPit() {
 
     return () => {
       cancelAnimationFrame(rafId);
-      Matter.World.clear(engine.world, false);
-      Matter.Engine.clear(engine);
     };
-  }, [hasEntered, reducedMotion, dropKey]);
+  }, [simVersion, isVisible, pageVisible, reducedMotion]);
 
   if (reducedMotion) {
     return (

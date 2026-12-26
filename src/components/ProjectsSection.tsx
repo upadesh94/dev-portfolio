@@ -4,6 +4,7 @@ import {
   AnimatePresence,
   useMotionValue,
   useMotionTemplate,
+  useReducedMotion,
   useScroll,
   useTransform,
 } from 'motion/react';
@@ -14,6 +15,9 @@ import {
   LayoutGrid,
   List,
   ArrowUpRight,
+  ArrowRight,
+  GitBranch,
+  AlertCircle,
 } from 'lucide-react';
 import { PROJECTS, ProjectItem } from '../data/portfolioData';
 import { ScrambleText } from './ScrambleText';
@@ -49,17 +53,34 @@ interface SpotlightCardProps {
   onSelect: (project: ProjectItem) => void;
 }
 
-function SpotlightProjectCard({ project, index, onSelect }: SpotlightCardProps) {
-  const cardRef = useRef<HTMLElement | null>(null);
-  const mouseX = useMotionValue(-300);
-  const mouseY = useMotionValue(-300);
-  const domainColor = CATEGORY_COLOR_VAR[project.category];
-
+function ParallaxPhoneThumb({ src, alt }: { src: string; alt: string }) {
+  const wrapRef = useRef<HTMLDivElement | null>(null);
   const { scrollYProgress } = useScroll({
-    target: cardRef,
+    target: wrapRef,
     offset: ['start end', 'end start'],
   });
   const thumbParallaxY = useTransform(scrollYProgress, [0, 1], [-18, 18]);
+
+  return (
+    <div
+      ref={wrapRef}
+      className="relative h-48 rounded-xl overflow-hidden bg-[var(--bg-subtle)] border border-[var(--border-hairline)] flex items-center justify-center py-3 px-4"
+    >
+      <motion.div
+        style={{ y: thumbParallaxY }}
+        className="h-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+      >
+        <PhoneMockup678 src={src} alt={alt} size="sm" className="h-full" />
+      </motion.div>
+    </div>
+  );
+}
+
+function SpotlightProjectCard({ project, index, onSelect }: SpotlightCardProps) {
+  const prefersReducedMotion = useReducedMotion();
+  const mouseX = useMotionValue(-300);
+  const mouseY = useMotionValue(-300);
+  const domainColor = CATEGORY_COLOR_VAR[project.category];
 
   const spotlight = useMotionTemplate`radial-gradient(320px circle at ${mouseX}px ${mouseY}px, rgba(59, 130, 246, 0.08), transparent 75%)`;
   const borderSpotlight = useMotionTemplate`radial-gradient(280px circle at ${mouseX}px ${mouseY}px, rgba(59, 130, 246, 0.35), transparent 60%)`;
@@ -70,22 +91,25 @@ function SpotlightProjectCard({ project, index, onSelect }: SpotlightCardProps) 
     mouseY.set(e.clientY - rect.top);
   }
 
-  // Diagonal wave bento stagger: row + col delay
-  const waveDelay = (index % 3) * 0.055 + Math.floor(index / 3) * 0.045;
+  // Keep filter transitions snappy so newly filtered cards never show a blank grid
+  const staggerDelay = prefersReducedMotion ? 0 : Math.min((index % 3) * 0.03, 0.09);
 
   return (
     <motion.article
-      ref={cardRef}
-      layout
-      layoutId={`project-card-${project.id}`}
+      layout="position"
       data-cursor="VIEW CASE"
-      initial={{ opacity: 0, y: 18 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      exit={{ opacity: 0, scale: 0.94 }}
-      transition={{ duration: 0.45, delay: waveDelay, ease: [0.22, 1, 0.36, 1] }}
+      tabIndex={0}
+      initial={prefersReducedMotion ? false : { opacity: 0.72, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: prefersReducedMotion ? 0 : 0.22, delay: staggerDelay, ease: [0.22, 1, 0.36, 1] }}
       onMouseMove={handleMouseMove}
       onClick={() => onSelect(project)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelect(project);
+        }
+      }}
       className="relative rounded-2xl p-[1px] cursor-pointer group overflow-hidden border border-[var(--border-hairline)]"
     >
       <motion.div
@@ -99,32 +123,60 @@ function SpotlightProjectCard({ project, index, onSelect }: SpotlightCardProps) 
       />
 
       <div className="relative z-10 space-y-4">
-        <div className="flex items-center justify-between gap-3 font-mono text-[11px]">
-          <span className={`px-2 py-0.5 rounded-md border ${STATUS_CLASSES[project.status]}`}>
-            {project.status}
-          </span>
-          <span style={{ color: domainColor }} className="font-medium">
+        <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className={`px-2 py-0.5 rounded-md border shrink-0 ${STATUS_CLASSES[project.status]}`}>
+              {project.status}
+            </span>
+            {project.flagship && (
+              <span className="px-2 py-0.5 rounded-md border border-[var(--accent-primary)]/40 bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] font-semibold shrink-0">
+                Flagship
+              </span>
+            )}
+          </div>
+          <span style={{ color: domainColor }} className="font-medium truncate">
             {project.category}
           </span>
         </div>
 
-        {project.image && (
-          <motion.div
-            layoutId={`project-image-${project.id}`}
-            className="relative h-56 rounded-xl overflow-hidden bg-[var(--bg-subtle)] border border-[var(--border-hairline)] flex items-center justify-center py-3 px-4"
-          >
-            <motion.div
-              style={{ y: thumbParallaxY }}
-              className="h-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
-            >
-              <PhoneMockup678
-                src={project.image}
-                alt={`${project.title} preview`}
-                size="sm"
-                className="h-full"
-              />
-            </motion.div>
-          </motion.div>
+        {project.image ? (
+          <ParallaxPhoneThumb src={project.image} alt={`${project.title} preview`} />
+        ) : (
+          <div className="relative h-48 rounded-xl overflow-hidden bg-[var(--bg-subtle)] border border-[var(--border-hairline)] p-4 flex flex-col justify-between">
+            <div className="pointer-events-none absolute inset-0 bg-grid-pattern opacity-70" />
+            <div className="relative z-10 flex items-center justify-between text-[11px] font-mono">
+              <span className="inline-flex items-center gap-1.5 text-[var(--text-muted)]">
+                <GitBranch className="w-3.5 h-3.5" style={{ color: domainColor }} />
+                System Pipeline
+              </span>
+              <span style={{ color: domainColor }} className="font-medium">
+                {project.caseStudy?.architecture.length ?? 0} stages
+              </span>
+            </div>
+
+            <div className="relative z-10 grid grid-cols-2 gap-2 my-auto py-2">
+              {(project.caseStudy?.architecture ?? project.technologies.slice(0, 4)).map((step, i) => (
+                <div
+                  key={step}
+                  className="px-2.5 py-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)]/90 flex items-center gap-2 min-w-0"
+                >
+                  <span
+                    className="font-mono text-[11px] font-bold shrink-0"
+                    style={{ color: domainColor }}
+                  >
+                    0{i + 1}
+                  </span>
+                  <span className="text-[11px] font-mono text-[var(--text-primary)] truncate">
+                    {step}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <p className="relative z-10 text-[11px] font-mono text-[var(--text-muted)]">
+              Architecture overview · Click for case study
+            </p>
+          </div>
         )}
 
         <div>
@@ -158,7 +210,9 @@ function SpotlightProjectCard({ project, index, onSelect }: SpotlightCardProps) 
         </div>
 
         <div className="pt-3 border-t border-[var(--border-hairline)] flex items-center justify-between text-xs font-mono">
-          <span className="text-[var(--accent-primary)] font-medium">Details →</span>
+          <span className="text-[var(--accent-primary)] font-medium">
+            {project.flagship ? 'Case Study →' : 'Details →'}
+          </span>
           {project.repoUrl && (
             <a
               href={project.repoUrl}
@@ -179,6 +233,7 @@ function SpotlightProjectCard({ project, index, onSelect }: SpotlightCardProps) 
 }
 
 export function ProjectsSection() {
+  const prefersReducedMotion = useReducedMotion();
   const [selectedCategory, setSelectedCategory] = useState<(typeof CATEGORIES)[number]>('All');
   const [viewMode, setViewMode] = useState<'grid' | 'archive'>('grid');
   const [hoveredArchiveId, setHoveredArchiveId] = useState<string | null>(null);
@@ -205,10 +260,10 @@ export function ProjectsSection() {
     >
       <div className="mx-auto max-w-6xl">
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: prefersReducedMotion ? 0 : 0.5, ease: [0.22, 1, 0.36, 1] }}
           className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10"
         >
           <div>
@@ -228,6 +283,7 @@ export function ProjectsSection() {
                   <button
                     key={category}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => setSelectedCategory(category)}
                     className="relative px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors"
                   >
@@ -235,7 +291,7 @@ export function ProjectsSection() {
                       <motion.span
                         layoutId="active-project-filter"
                         transition={{ type: 'spring', stiffness: 400, damping: 35, mass: 1 }}
-                        className="absolute inset-0 rounded-lg bg-[var(--accent-primary)]"
+                        className="absolute inset-0 rounded-lg bg-[#2563EB]"
                       />
                     )}
                     <span
@@ -257,10 +313,11 @@ export function ProjectsSection() {
                 type="button"
                 onClick={() => setViewMode('grid')}
                 aria-label="Grid view"
-                className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                aria-pressed={viewMode === 'grid'}
+                className={`p-2 rounded-lg transition-colors cursor-pointer ${
                   viewMode === 'grid'
-                    ? 'bg-[var(--accent-primary)] text-white'
-                    : 'text-[var(--text-muted)]'
+                    ? 'bg-[#2563EB] text-white'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <LayoutGrid className="w-4 h-4" />
@@ -269,10 +326,11 @@ export function ProjectsSection() {
                 type="button"
                 onClick={() => setViewMode('archive')}
                 aria-label="Archive list view"
-                className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                aria-pressed={viewMode === 'archive'}
+                className={`p-2 rounded-lg transition-colors cursor-pointer ${
                   viewMode === 'archive'
-                    ? 'bg-[var(--accent-primary)] text-white'
-                    : 'text-[var(--text-muted)]'
+                    ? 'bg-[#2563EB] text-white'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <List className="w-4 h-4" />
@@ -281,19 +339,30 @@ export function ProjectsSection() {
           </div>
         </motion.div>
 
-        {viewMode === 'grid' ? (
-          <motion.div layout className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            <AnimatePresence mode="popLayout">
-              {filteredProjects.map((project, index) => (
-                <SpotlightProjectCard
-                  key={project.id}
-                  project={project}
-                  index={index}
-                  onSelect={setActiveProject}
-                />
-              ))}
-            </AnimatePresence>
-          </motion.div>
+        {filteredProjects.length === 0 ? (
+          <div className="hairline-card rounded-2xl p-8 text-center space-y-2">
+            <p className="font-display text-base font-semibold text-[var(--text-primary)]">
+              No projects in {selectedCategory}
+            </p>
+            <button
+              type="button"
+              onClick={() => setSelectedCategory('All')}
+              className="text-xs font-mono text-[var(--accent-primary)] hover:underline cursor-pointer"
+            >
+              Show all projects
+            </button>
+          </div>
+        ) : viewMode === 'grid' ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {filteredProjects.map((project, index) => (
+              <SpotlightProjectCard
+                key={project.id}
+                project={project}
+                index={index}
+                onSelect={setActiveProject}
+              />
+            ))}
+          </div>
         ) : (
           <div
             onMouseLeave={() => setHoveredArchiveId(null)}
@@ -304,8 +373,15 @@ export function ProjectsSection() {
               return (
                 <motion.div
                   key={project.id}
+                  tabIndex={0}
                   onMouseEnter={() => setHoveredArchiveId(project.id)}
                   onClick={() => setActiveProject(project)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setActiveProject(project);
+                    }
+                  }}
                   animate={{ opacity: dimmed ? 0.4 : 1 }}
                   transition={{ duration: 0.2 }}
                   className="py-5 px-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer"
@@ -315,9 +391,16 @@ export function ProjectsSection() {
                       {String(idx + 1).padStart(2, '0')}
                     </span>
                     <div>
-                      <h3 className="font-display text-lg font-semibold text-[var(--text-primary)]">
-                        {project.title}
-                      </h3>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="font-display text-lg font-semibold text-[var(--text-primary)]">
+                          {project.title}
+                        </h3>
+                        {project.flagship && (
+                          <span className="px-2 py-0.5 rounded-md border border-[var(--accent-primary)]/40 bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] text-[11px] font-mono font-semibold">
+                            Flagship
+                          </span>
+                        )}
+                      </div>
                       <p className="text-xs font-mono text-[var(--text-muted)] line-clamp-1">
                         {project.technologies.slice(0, 4).join(' · ')}
                       </p>
@@ -352,20 +435,29 @@ export function ProjectsSection() {
               role="dialog"
               aria-modal="true"
               aria-label={activeProject.title}
-              layoutId={`project-card-${activeProject.id}`}
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
               transition={{ type: 'spring', stiffness: 400, damping: 35, mass: 1 }}
               onClick={(e) => e.stopPropagation()}
               className={`w-full ${
-                activeProject.image ? 'max-w-4xl' : 'max-w-2xl'
+                activeProject.image ? 'max-w-4xl' : 'max-w-3xl'
               } bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-2xl p-6 sm:p-8 max-h-[90vh] overflow-y-auto`}
             >
               <div className="flex items-start justify-between gap-4 mb-6 pb-4 border-b border-[var(--border-hairline)]">
                 <div>
-                  <span
-                    className={`inline-block px-2.5 py-0.5 rounded-md border text-[11px] font-mono mb-2 ${STATUS_CLASSES[activeProject.status]}`}
-                  >
-                    {activeProject.status} · {activeProject.category}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2 mb-2">
+                    <span
+                      className={`inline-block px-2.5 py-0.5 rounded-md border text-[11px] font-mono ${STATUS_CLASSES[activeProject.status]}`}
+                    >
+                      {activeProject.status} · {activeProject.category}
+                    </span>
+                    {activeProject.flagship && (
+                      <span className="inline-block px-2.5 py-0.5 rounded-md border border-[var(--accent-primary)]/40 bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] text-[11px] font-mono font-semibold">
+                        Flagship Case Study
+                      </span>
+                    )}
+                  </div>
                   <h3 className="font-display text-2xl font-bold text-[var(--text-primary)]">
                     {activeProject.title}
                   </h3>
@@ -391,25 +483,63 @@ export function ProjectsSection() {
                 }`}
               >
                 {activeProject.image && (
-                  <motion.div
-                    layoutId={`project-image-${activeProject.id}`}
-                    className="md:col-span-5 flex justify-center"
-                  >
+                  <div className="md:col-span-5 flex justify-center">
                     <PhoneMockup678
                       src={activeProject.image}
                       alt={activeProject.title}
                       size="md"
                     />
-                  </motion.div>
+                  </div>
                 )}
 
-                <div className={activeProject.image ? 'md:col-span-7' : ''}>
-                  <p className="text-[var(--text-secondary)] text-sm sm:text-base max-w-prose leading-[1.6] mb-6">
+                <div className={activeProject.image ? 'md:col-span-7 space-y-5' : 'space-y-5'}>
+                  <p className="text-[var(--text-secondary)] text-sm sm:text-base max-w-prose leading-[1.6]">
                     {activeProject.summary}
                   </p>
 
-                  <div className="mb-6">
-                    <h4 className="font-mono text-xs uppercase tracking-wider text-[var(--text-muted)] mb-3">
+                  {activeProject.caseStudy && (
+                    <>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 p-3.5 space-y-1.5">
+                          <h4 className="font-mono text-[11px] uppercase tracking-wider text-[var(--accent-primary)] font-semibold">
+                            Problem
+                          </h4>
+                          <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-[1.55]">
+                            {activeProject.caseStudy.problem}
+                          </p>
+                        </div>
+                        <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 p-3.5 space-y-1.5">
+                          <h4 className="font-mono text-[11px] uppercase tracking-wider text-[var(--status-success)] font-semibold">
+                            Solution
+                          </h4>
+                          <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-[1.55]">
+                            {activeProject.caseStudy.solution}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div>
+                        <h4 className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-2.5">
+                          Architecture / Data Flow
+                        </h4>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {activeProject.caseStudy.architecture.map((node, idx, arr) => (
+                            <div key={node} className="inline-flex items-center gap-2">
+                              <span className="px-2.5 py-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-xs font-mono text-[var(--text-primary)]">
+                                {node}
+                              </span>
+                              {idx < arr.length - 1 && (
+                                <ArrowRight className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  <div>
+                    <h4 className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-2.5">
                       Key Highlights
                     </h4>
                     <ul className="space-y-2">
@@ -425,8 +555,39 @@ export function ProjectsSection() {
                     </ul>
                   </div>
 
-                  <div className="mb-6">
-                    <h4 className="font-mono text-xs uppercase tracking-wider text-[var(--text-muted)] mb-3">
+                  {activeProject.caseStudy?.decisions && activeProject.caseStudy.decisions.length > 0 && (
+                    <div>
+                      <h4 className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-2">
+                        Engineering Decisions
+                      </h4>
+                      <ul className="space-y-1.5 text-xs sm:text-sm text-[var(--text-secondary)] list-disc list-inside">
+                        {activeProject.caseStudy.decisions.map((d) => (
+                          <li key={d}>{d}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {activeProject.caseStudy && (
+                    <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/50 p-3.5 space-y-2">
+                      <p className="text-xs text-[var(--text-secondary)] leading-[1.55]">
+                        <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-primary)] font-semibold mr-2">
+                          Scope / Status:
+                        </span>
+                        {activeProject.caseStudy.resultsOrScope}
+                      </p>
+                      <p className="flex items-start gap-2 text-xs text-[var(--text-muted)] leading-[1.55]">
+                        <AlertCircle className="w-3.5 h-3.5 text-[var(--accent-iot)] shrink-0 mt-0.5" />
+                        <span>
+                          <span className="font-semibold text-[var(--text-primary)]">Limitations: </span>
+                          {activeProject.caseStudy.limitations}
+                        </span>
+                      </p>
+                    </div>
+                  )}
+
+                  <div>
+                    <h4 className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-2.5">
                       Stack
                     </h4>
                     <div className="flex flex-wrap gap-2">
@@ -442,7 +603,7 @@ export function ProjectsSection() {
                   </div>
 
                   {activeProject.note && (
-                    <p className="text-xs text-[var(--text-muted)] border-l-2 border-[var(--accent-primary)] pl-3 mb-5">
+                    <p className="text-xs text-[var(--text-muted)] border-l-2 border-[var(--accent-primary)] pl-3">
                       {activeProject.note}
                     </p>
                   )}
@@ -452,7 +613,7 @@ export function ProjectsSection() {
                       href={activeProject.repoUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--accent-primary)] text-white font-semibold text-sm hover:bg-[var(--accent-primary-hover)] transition-colors"
+                      className="ui-btn-primary px-5 py-2.5 text-sm"
                     >
                       GitHub Repository <ExternalLink className="w-4 h-4" />
                     </a>

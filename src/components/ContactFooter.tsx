@@ -80,28 +80,56 @@ export function ContactFooter() {
               </button>
             </div>
 
-            <div>
-              <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-2.5">
-                Role Topic
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {PROFILE.rolesOfInterest.map((role) => {
-                  const active = role === selectedRole;
-                  return (
-                    <button
-                      key={role}
-                      type="button"
-                      onClick={() => setSelectedRole(role)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-colors cursor-pointer border ${
-                        active
-                          ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)] text-white font-semibold'
-                          : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                      }`}
-                    >
-                      {role}
-                    </button>
-                  );
-                })}
+            <div className="space-y-3">
+              <div>
+                <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--accent-primary)] font-semibold mb-2">
+                  Primary Role Topics
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {PROFILE.primaryRoles.map((role) => {
+                    const active = role === selectedRole;
+                    return (
+                      <button
+                        key={role}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setSelectedRole(role)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-colors cursor-pointer border ${
+                          active
+                            ? 'bg-[#2563EB] border-[#2563EB] text-white font-semibold'
+                            : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-primary)]'
+                        }`}
+                      >
+                        {role}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div>
+                <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-2">
+                  Secondary Interests
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {PROFILE.secondaryRoles.map((role) => {
+                    const active = role === selectedRole;
+                    return (
+                      <button
+                        key={role}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setSelectedRole(role)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-colors cursor-pointer border ${
+                          active
+                            ? 'bg-[#2563EB] border-[#2563EB] text-white font-semibold'
+                            : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--accent-primary)]'
+                        }`}
+                      >
+                        {role}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </div>
@@ -172,7 +200,7 @@ export function ContactFooter() {
                 href={`mailto:${PROFILE.email}?subject=${encodeURIComponent(
                   `${selectedRole} — Portfolio Inquiry`
                 )}&body=${encodeURIComponent(pitchText)}`}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[var(--accent-primary)] text-white font-semibold text-sm hover:bg-[var(--accent-primary-hover)] transition-colors"
+                className="w-full ui-btn-primary px-4 py-3 text-sm"
               >
                 <Mail className="w-4 h-4" />
                 Email {PROFILE.email}

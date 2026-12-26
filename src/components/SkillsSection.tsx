@@ -151,7 +151,7 @@ export function SkillsSection({ orbitSpeed = 1, gridSpeed = 1 }: SkillsSectionPr
                     <div className="relative z-10 flex items-center justify-between gap-2">
                       <div className="min-w-0">
                         <span
-                          className="font-mono text-[10px] font-semibold block"
+                          className="font-mono text-[11px] font-semibold block"
                           style={{ color: pillarColor }}
                         >
                           0{idx + 1}
@@ -237,7 +237,7 @@ export function SkillsSection({ orbitSpeed = 1, gridSpeed = 1 }: SkillsSectionPr
                         {skill.name}
                       </span>
                       <span
-                        className="text-[10px] font-mono font-semibold"
+                        className="text-[11px] font-mono font-semibold"
                         style={{ color: activeColor }}
                       >
                         {skill.category}

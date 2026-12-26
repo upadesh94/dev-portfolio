@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three-stdlib';
+import { getDeviceTier } from '../utils/deviceTier';
 
 const C = {
   slate: '#13161F',
@@ -82,6 +83,10 @@ function CubeFrame({ size, thickness }: { size: number; thickness: number }) {
 export function ArchitecturalCore({ speed = 1 }: { speed?: number }) {
   const group = useRef<THREE.Group>(null);
   const ring = useRef<THREE.Group>(null);
+  const lowPower = useMemo(() => {
+    const t = getDeviceTier();
+    return t.isMobile || t.isLowEnd;
+  }, []);
 
   useFrame((s, dt) => {
     if (group.current) {
@@ -133,9 +138,11 @@ export function ArchitecturalCore({ speed = 1 }: { speed?: number }) {
         <octahedronGeometry args={[0.62, 0]} />
         <meshPhysicalMaterial
           color={C.cyan}
-          transmission={0.92}
+          transmission={lowPower ? 0 : 0.92}
+          transparent={lowPower}
+          opacity={lowPower ? 0.72 : 1}
           thickness={1.2}
-          roughness={0.24}
+          roughness={lowPower ? 0.2 : 0.24}
           ior={1.45}
           attenuationColor={C.cobalt}
           attenuationDistance={1.1}

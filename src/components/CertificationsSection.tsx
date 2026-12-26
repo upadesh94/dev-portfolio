@@ -4,6 +4,7 @@ import {
   AnimatePresence,
   useMotionValue,
   useMotionTemplate,
+  useReducedMotion,
   useSpring,
   useTransform,
 } from 'motion/react';
@@ -47,17 +48,27 @@ function TiltCertificateCard({ cert, index, isDark, onOpen }: TiltCertificateCar
     y.set(0);
   }
 
+  const prefersReducedMotion = useReducedMotion();
+  const isSimulation = cert.kind === 'simulation';
+
   return (
     <motion.article
       data-cursor="INSPECT"
-      initial={{ opacity: 0, y: 18 }}
+      tabIndex={0}
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.5, delay: index * 0.06, ease: [0.22, 1, 0.36, 1] }}
-      style={{ rotateX, rotateY, transformPerspective: 1000 }}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
+      transition={{ duration: prefersReducedMotion ? 0 : 0.5, delay: prefersReducedMotion ? 0 : index * 0.06, ease: [0.22, 1, 0.36, 1] }}
+      style={prefersReducedMotion ? undefined : { rotateX, rotateY, transformPerspective: 1000 }}
+      onMouseMove={prefersReducedMotion ? undefined : handleMouseMove}
+      onMouseLeave={prefersReducedMotion ? undefined : handleMouseLeave}
       onClick={() => onOpen(cert)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onOpen(cert);
+        }
+      }}
       className="relative hairline-card rounded-2xl p-3 flex flex-col justify-between cursor-pointer group overflow-hidden"
     >
       <motion.div
@@ -113,12 +124,12 @@ function TiltCertificateCard({ cert, index, isDark, onOpen }: TiltCertificateCar
               </div>
               <div className="h-1.5 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
                 <motion.div
-                  initial={{ width: 0 }}
+                  initial={prefersReducedMotion ? false : { width: 0 }}
                   whileInView={{
                     width: `${parseInt(cert.badge.replace(/\D/g, ''), 10) || 100}%`,
                   }}
                   viewport={{ once: true, amount: 0.4 }}
-                  transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: prefersReducedMotion ? 0 : 0.9, ease: [0.22, 1, 0.36, 1] }}
                   className="h-full rounded-full"
                   style={{ backgroundColor: certColor }}
                 />
@@ -127,12 +138,16 @@ function TiltCertificateCard({ cert, index, isDark, onOpen }: TiltCertificateCar
           )}
         </div>
 
-        <div className="pt-3 border-t border-[var(--border-hairline)] flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)]">
+        <div className="pt-3 border-t border-[var(--border-hairline)] flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--text-muted)]">
           <span className="flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-[var(--status-success)]" />
-            Verified
+            <ShieldCheck
+              className={`w-3.5 h-3.5 shrink-0 ${
+                isSimulation ? 'text-[var(--accent-web)]' : 'text-[var(--status-success)]'
+              }`}
+            />
+            {isSimulation ? 'Job Simulation' : 'Certificate'}
           </span>
-          <span>{cert.date}</span>
+          <span className="text-right">{cert.date}</span>
         </div>
       </div>
     </motion.article>
@@ -173,8 +188,9 @@ export function CertificationsSection() {
               Certifications &amp; Simulations
             </h2>
           </div>
-          <p className="text-sm text-[var(--text-muted)] max-w-[40ch]">
-            Select any certificate to inspect the full verified document.
+          <p className="text-sm text-[var(--text-muted)] max-w-[44ch]">
+            Course certificates and a virtual job simulation (not employment experience). Select any
+            card to inspect the displayed document.
           </p>
         </motion.div>
 
