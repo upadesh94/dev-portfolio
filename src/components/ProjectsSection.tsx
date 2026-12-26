@@ -4,6 +4,7 @@ import {
   AnimatePresence,
   useMotionValue,
   useMotionTemplate,
+  useReducedMotion,
   useScroll,
   useTransform,
 } from 'motion/react';
@@ -51,6 +52,7 @@ interface SpotlightCardProps {
 
 function SpotlightProjectCard({ project, index, onSelect }: SpotlightCardProps) {
   const cardRef = useRef<HTMLElement | null>(null);
+  const prefersReducedMotion = useReducedMotion();
   const mouseX = useMotionValue(-300);
   const mouseY = useMotionValue(-300);
   const domainColor = CATEGORY_COLOR_VAR[project.category];
@@ -70,22 +72,26 @@ function SpotlightProjectCard({ project, index, onSelect }: SpotlightCardProps) 
     mouseY.set(e.clientY - rect.top);
   }
 
-  // Diagonal wave bento stagger: row + col delay
-  const waveDelay = (index % 3) * 0.055 + Math.floor(index / 3) * 0.045;
+  // Keep filter transitions snappy so newly filtered cards never show a blank grid
+  const staggerDelay = prefersReducedMotion ? 0 : Math.min((index % 3) * 0.03, 0.09);
 
   return (
     <motion.article
       ref={cardRef}
-      layout
-      layoutId={`project-card-${project.id}`}
+      layout="position"
       data-cursor="VIEW CASE"
-      initial={{ opacity: 0, y: 18 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      exit={{ opacity: 0, scale: 0.94 }}
-      transition={{ duration: 0.45, delay: waveDelay, ease: [0.22, 1, 0.36, 1] }}
+      tabIndex={0}
+      initial={prefersReducedMotion ? false : { opacity: 0.72, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: prefersReducedMotion ? 0 : 0.22, delay: staggerDelay, ease: [0.22, 1, 0.36, 1] }}
       onMouseMove={handleMouseMove}
       onClick={() => onSelect(project)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelect(project);
+        }
+      }}
       className="relative rounded-2xl p-[1px] cursor-pointer group overflow-hidden border border-[var(--border-hairline)]"
     >
       <motion.div
@@ -179,6 +185,7 @@ function SpotlightProjectCard({ project, index, onSelect }: SpotlightCardProps) 
 }
 
 export function ProjectsSection() {
+  const prefersReducedMotion = useReducedMotion();
   const [selectedCategory, setSelectedCategory] = useState<(typeof CATEGORIES)[number]>('All');
   const [viewMode, setViewMode] = useState<'grid' | 'archive'>('grid');
   const [hoveredArchiveId, setHoveredArchiveId] = useState<string | null>(null);
@@ -205,10 +212,10 @@ export function ProjectsSection() {
     >
       <div className="mx-auto max-w-6xl">
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: prefersReducedMotion ? 0 : 0.5, ease: [0.22, 1, 0.36, 1] }}
           className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10"
         >
           <div>
@@ -228,6 +235,7 @@ export function ProjectsSection() {
                   <button
                     key={category}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => setSelectedCategory(category)}
                     className="relative px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors"
                   >
@@ -257,6 +265,7 @@ export function ProjectsSection() {
                 type="button"
                 onClick={() => setViewMode('grid')}
                 aria-label="Grid view"
+                aria-pressed={viewMode === 'grid'}
                 className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                   viewMode === 'grid'
                     ? 'bg-[var(--accent-primary)] text-white'
@@ -269,6 +278,7 @@ export function ProjectsSection() {
                 type="button"
                 onClick={() => setViewMode('archive')}
                 aria-label="Archive list view"
+                aria-pressed={viewMode === 'archive'}
                 className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                   viewMode === 'archive'
                     ? 'bg-[var(--accent-primary)] text-white'
@@ -281,19 +291,30 @@ export function ProjectsSection() {
           </div>
         </motion.div>
 
-        {viewMode === 'grid' ? (
-          <motion.div layout className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            <AnimatePresence mode="popLayout">
-              {filteredProjects.map((project, index) => (
-                <SpotlightProjectCard
-                  key={project.id}
-                  project={project}
-                  index={index}
-                  onSelect={setActiveProject}
-                />
-              ))}
-            </AnimatePresence>
-          </motion.div>
+        {filteredProjects.length === 0 ? (
+          <div className="hairline-card rounded-2xl p-8 text-center space-y-2">
+            <p className="font-display text-base font-semibold text-[var(--text-primary)]">
+              No projects in {selectedCategory}
+            </p>
+            <button
+              type="button"
+              onClick={() => setSelectedCategory('All')}
+              className="text-xs font-mono text-[var(--accent-primary)] hover:underline cursor-pointer"
+            >
+              Show all projects
+            </button>
+          </div>
+        ) : viewMode === 'grid' ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {filteredProjects.map((project, index) => (
+              <SpotlightProjectCard
+                key={project.id}
+                project={project}
+                index={index}
+                onSelect={setActiveProject}
+              />
+            ))}
+          </div>
         ) : (
           <div
             onMouseLeave={() => setHoveredArchiveId(null)}
@@ -304,8 +325,15 @@ export function ProjectsSection() {
               return (
                 <motion.div
                   key={project.id}
+                  tabIndex={0}
                   onMouseEnter={() => setHoveredArchiveId(project.id)}
                   onClick={() => setActiveProject(project)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setActiveProject(project);
+                    }
+                  }}
                   animate={{ opacity: dimmed ? 0.4 : 1 }}
                   transition={{ duration: 0.2 }}
                   className="py-5 px-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer"
@@ -352,7 +380,9 @@ export function ProjectsSection() {
               role="dialog"
               aria-modal="true"
               aria-label={activeProject.title}
-              layoutId={`project-card-${activeProject.id}`}
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
               transition={{ type: 'spring', stiffness: 400, damping: 35, mass: 1 }}
               onClick={(e) => e.stopPropagation()}
               className={`w-full ${

@@ -33,7 +33,10 @@ export function ScrollProgressBar() {
             exit={{ opacity: 0, y: 12 }}
             transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
             type="button"
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            onClick={() => {
+              const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+              window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+            }}
             aria-label="Back to top"
             className="fixed bottom-6 right-6 z-40 p-3 rounded-xl liquid-glass-pill text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer"
           >

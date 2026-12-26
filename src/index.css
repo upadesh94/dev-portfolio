@@ -71,6 +71,17 @@
     transition: background-color 0.35s cubic-bezier(0.22, 1, 0.36, 1), color 0.35s ease;
   }
 
+  section[id],
+  footer[id] {
+    scroll-margin-top: 5.5rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
   body {
     background-color: var(--bg-page);
     color: var(--text-primary);
@@ -251,7 +262,9 @@ html.site-assembling .custom-cursor-layer {
 
 @media (prefers-reduced-motion: reduce) {
   .animate-marquee-left,
-  .animate-marquee-right {
+  .animate-marquee-right,
+  .animate-aurora,
+  .agent-caret-blink {
     animation: none !important;
   }
 }
