@@ -11,8 +11,8 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RoundedBoxGeometry, RoomEnvironment } from 'three-stdlib';
 import CameraControls from 'camera-controls';
-import { RotateCcw } from 'lucide-react';
-import { useInView } from 'motion/react';
+import { Pause, Play, RotateCcw } from 'lucide-react';
+import { useInView, useReducedMotion } from 'motion/react';
 import { ABILITY_PILLARS, AbilityPillar } from '../data/portfolioData';
 import { ArchitecturalCore } from './TechSculptures';
 import {
@@ -403,6 +403,10 @@ function CameraRig({ activePillar, resetSignal, focusCenter }: CameraRigProps) {
     controls.maxDistance = 10;
     controls.smoothTime = 0.55;
     controls.mouseButtons.right = CameraControls.ACTION.NONE;
+    // Never hijack mouse wheel or two-finger vertical scrolling over the 3D viewport
+    controls.mouseButtons.wheel = CameraControls.ACTION.NONE;
+    controls.touches.one = CameraControls.ACTION.TOUCH_ROTATE;
+    controls.touches.two = CameraControls.ACTION.NONE;
     controlsRef.current = controls;
 
     return () => {
@@ -1039,8 +1043,10 @@ function LabelProjector({
 
       tempVec.copy(worldPos).project(camera);
       const isBehind = tempVec.z > 1;
-      const x = Math.max(54, Math.min(size.width - 54, (tempVec.x * 0.5 + 0.5) * size.width));
-      const y = Math.max(48, Math.min(size.height - 28, (-tempVec.y * 0.5 + 0.5) * size.height));
+      // Keep floating node labels strictly inside the safe inner area so they never
+      // collide with the top mode/Reset bar (top ~48px) or bottom hint pill (~44px).
+      const x = Math.max(66, Math.min(size.width - 66, (tempVec.x * 0.5 + 0.5) * size.width));
+      const y = Math.max(84, Math.min(size.height - 54, (-tempVec.y * 0.5 + 0.5) * size.height));
 
       el.style.opacity = isBehind ? '0' : '1';
       el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
@@ -1058,6 +1064,7 @@ interface AbilityOrbit3DProps {
 
 export function AbilityOrbit3D({ activeId, onSelect, orbitSpeed = 1 }: AbilityOrbit3DProps) {
   const { isDark } = useTheme();
+  const prefersReducedMotion = useReducedMotion();
   const tier = useMemo(() => getDeviceTier(), []);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inView = useInView(containerRef, { margin: '120px' });
@@ -1065,6 +1072,13 @@ export function AbilityOrbit3D({ activeId, onSelect, orbitSpeed = 1 }: AbilityOr
     ABILITY_PILLARS.find((p) => p.id === activeId) ?? ABILITY_PILLARS[0];
   const [resetSignal, setResetSignal] = useState(0);
   const [modelMode, setModelMode] = useState<'real' | 'core' | 'hologram'>('real');
+  const [motionPaused, setMotionPaused] = useState(false);
+
+  useEffect(() => {
+    if (prefersReducedMotion) setMotionPaused(true);
+  }, [prefersReducedMotion]);
+
+  const effectiveSpeed = motionPaused ? 0 : orbitSpeed;
 
   const worldPosMap = useRef<Record<string, THREE.Vector3>>({});
   const labelRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -1072,19 +1086,24 @@ export function AbilityOrbit3D({ activeId, onSelect, orbitSpeed = 1 }: AbilityOr
   const activeAccent = isDark ? activePillar.accentColor : activePillar.lightAccentColor;
 
   const fallbackOrbit = (
-    <div className="w-full h-full flex items-center justify-center border border-[var(--border-hairline)] rounded-2xl">
-      <p className="font-mono text-xs text-[var(--text-muted)]">3D Viewport Unavailable</p>
+    <div className="w-full h-full flex flex-col items-center justify-center gap-2 px-6 text-center border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/50 rounded-2xl">
+      <p className="font-mono text-xs font-semibold text-[var(--text-primary)]">
+        3D Preview Unavailable
+      </p>
+      <p className="text-xs text-[var(--text-muted)] max-w-[32ch]">
+        Use the domain tabs alongside this panel to inspect every capability and linked project.
+      </p>
     </div>
   );
 
   return (
     <div
       ref={containerRef}
-      className="relative w-full h-[460px] sm:h-[540px] select-none rounded-2xl overflow-hidden"
+      className="relative w-full h-[460px] sm:h-[540px] select-none rounded-2xl overflow-hidden touch-pan-y"
     >
       <WebGLErrorBoundary fallback={fallbackOrbit}>
         <Canvas
-          style={{ width: '100%', height: '100%', display: 'block' }}
+          style={{ width: '100%', height: '100%', display: 'block', touchAction: 'pan-y' }}
           camera={{ position: [0, 0.7, 6.2], fov: 45 }}
           frameloop={inView ? 'always' : 'demand'}
           dpr={[1, tier.maxDpr]}
@@ -1102,19 +1121,19 @@ export function AbilityOrbit3D({ activeId, onSelect, orbitSpeed = 1 }: AbilityOr
           <NoiseFlowfieldPlane accentHex={activeAccent} isDark={isDark} />
           {modelMode === 'real' && (
             <group position={[0, 0.04, 0]}>
-              {activeId === 'ai-ds' && <GpuTensorModel3D speed={orbitSpeed} />}
-              {activeId === 'web-cloud' && <LaptopServerModel3D speed={orbitSpeed} />}
-              {activeId === 'mobile' && <MobilePhoneModel3D speed={orbitSpeed} />}
-              {activeId === 'iot-security' && <IoTSensorStationModel3D speed={orbitSpeed} />}
+              {activeId === 'ai-ds' && <GpuTensorModel3D speed={effectiveSpeed} />}
+              {activeId === 'web-cloud' && <LaptopServerModel3D speed={effectiveSpeed} />}
+              {activeId === 'mobile' && <MobilePhoneModel3D speed={effectiveSpeed} />}
+              {activeId === 'iot-security' && <IoTSensorStationModel3D speed={effectiveSpeed} />}
             </group>
           )}
-          {modelMode === 'core' && <ArchitecturalCore speed={orbitSpeed} />}
+          {modelMode === 'core' && <ArchitecturalCore speed={effectiveSpeed} />}
           {modelMode === 'hologram' && (
             <HologramShowcase
               activePillar={activePillar}
               accentHex={activeAccent}
               isDark={isDark}
-              orbitSpeed={orbitSpeed}
+              orbitSpeed={effectiveSpeed}
             />
           )}
           <AmbientPoints isDark={isDark} count={tier.particleCount} />
@@ -1125,7 +1144,7 @@ export function AbilityOrbit3D({ activeId, onSelect, orbitSpeed = 1 }: AbilityOr
               pillar={pillar}
               isActive={pillar.id === activeId}
               isDark={isDark}
-              orbitSpeed={orbitSpeed}
+              orbitSpeed={effectiveSpeed}
               showConduit={modelMode !== 'real'}
               positionScale={modelMode === 'real' ? 1.24 : 1}
               onSelect={onSelect}
@@ -1142,7 +1161,7 @@ export function AbilityOrbit3D({ activeId, onSelect, orbitSpeed = 1 }: AbilityOr
         </Canvas>
       </WebGLErrorBoundary>
 
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+      <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
         {ABILITY_PILLARS.map((pillar) => {
           const isActive = pillar.id === activeId;
           const color = isDark ? pillar.accentColor : pillar.lightAccentColor;
@@ -1154,6 +1173,7 @@ export function AbilityOrbit3D({ activeId, onSelect, orbitSpeed = 1 }: AbilityOr
               }}
               type="button"
               onClick={() => onSelect(pillar.id)}
+              aria-pressed={isActive}
               style={{
                 opacity: 0,
                 transform: 'translate3d(50%, 50%, 0)',
@@ -1169,14 +1189,18 @@ export function AbilityOrbit3D({ activeId, onSelect, orbitSpeed = 1 }: AbilityOr
                 style={{ backgroundColor: color }}
               />
               <span>{pillar.shortTitle}</span>
-              <span className="opacity-60">{pillar.skills.length}</span>
+              <span className="opacity-70">{pillar.skills.length}</span>
             </button>
           );
         })}
       </div>
 
-      <div className="pointer-events-none absolute top-2 left-2 right-2 flex items-center justify-between text-[11px] font-mono">
-        <div className="pointer-events-auto flex items-center gap-1 p-1 rounded-lg liquid-glass-pill">
+      <div className="pointer-events-none absolute top-2 left-2 right-2 z-20 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+        <div
+          role="group"
+          aria-label="3D display mode"
+          className="pointer-events-auto flex items-center gap-1 p-1 rounded-lg liquid-glass-pill"
+        >
           {(
             [
               { id: 'real', label: '3D Model' },
@@ -1187,9 +1211,10 @@ export function AbilityOrbit3D({ activeId, onSelect, orbitSpeed = 1 }: AbilityOr
             <button
               key={m.id}
               type="button"
+              aria-pressed={modelMode === m.id}
               onClick={() => setModelMode(m.id)}
-              className={`px-2.5 py-0.5 rounded-md transition-colors cursor-pointer ${modelMode === m.id
-                ? 'bg-[var(--accent-primary)] text-white font-semibold'
+              className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${modelMode === m.id
+                ? 'bg-[#2563EB] text-white font-semibold'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
             >
@@ -1197,25 +1222,39 @@ export function AbilityOrbit3D({ activeId, onSelect, orbitSpeed = 1 }: AbilityOr
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          onClick={() => setResetSignal((c) => c + 1)}
-          className="pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1 rounded-lg liquid-glass-pill text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer"
-          title="Reset 3D camera"
-          aria-label="Reset 3D camera"
-        >
-          <RotateCcw className="w-3 h-3" />
-          Reset
-        </button>
+
+        <div className="pointer-events-auto flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setMotionPaused((p) => !p)}
+            aria-pressed={motionPaused}
+            aria-label={motionPaused ? 'Resume 3D rotation' : 'Pause 3D rotation'}
+            title={motionPaused ? 'Resume 3D rotation' : 'Pause 3D rotation'}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg liquid-glass-pill text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer"
+          >
+            {motionPaused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
+            <span className="hidden sm:inline">{motionPaused ? 'Play' : 'Pause'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setResetSignal((c) => c + 1)}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg liquid-glass-pill text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer"
+            title="Reset 3D camera"
+            aria-label="Reset 3D camera"
+          >
+            <RotateCcw className="w-3 h-3" />
+            Reset
+          </button>
+        </div>
       </div>
 
-      <div className="pointer-events-none absolute bottom-2 left-4 right-4 flex justify-center">
-        <span className="px-3 py-1 rounded-lg liquid-glass-pill text-[11px] font-mono text-[var(--text-muted)]">
+      <div className="pointer-events-none absolute bottom-2 left-3 right-3 z-20 flex justify-center">
+        <span className="px-3 py-1 rounded-lg liquid-glass-pill text-[11px] font-mono text-[var(--text-muted)] text-center">
           {modelMode === 'real'
-            ? 'Drag to orbit · Scroll to zoom · Switch pillar to swap 3D model'
+            ? 'Drag to orbit · Click nodes to swap 3D model'
             : modelMode === 'hologram'
-              ? 'Hover card for liquid ripple · Drag to orbit · Click nodes'
-              : 'Drag to orbit · Scroll to zoom · Click nodes'}
+              ? 'Hover card for ripple · Drag to orbit · Click nodes'
+              : 'Drag to orbit · Click nodes'}
         </span>
       </div>
     </div>
