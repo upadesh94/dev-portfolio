@@ -65,7 +65,7 @@ export const PROFILE = {
   portraitImage: '/images/profile/porfileImage.webp',
   headline: 'Final-Year AI & Data Science Engineering Student · Software Developer',
   heroHook:
-    'I build practical applications across AI, full-stack web, mobile, and IoT — turning ideas into interactive, working systems.',
+    'Final-year AI & Data Science engineering student focused on AI/ML and full-stack software development. I build practical systems across intelligent applications, mobile development, and IoT.',
   shortBio:
     'I am a final-year Artificial Intelligence and Data Science engineering student at Maharashtra Institute of Technology, Chhatrapati Sambhaji Nagar. My work spans web applications, cross-platform mobile apps, RAG & machine learning prototypes, offline mesh communication concepts, and ESP32 smart-home automation.',
   extendedBio:

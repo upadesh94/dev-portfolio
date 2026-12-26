@@ -2,7 +2,7 @@ import { Component, MouseEvent, ReactNode, useEffect, useMemo, useRef, useState 
 import { motion, AnimatePresence, useInView, useScroll, useTransform } from 'motion/react';
 import { ShaderGradientCanvas, ShaderGradient } from '@shadergradient/react';
 import { ArrowDown, ArrowUpRight, FileText, Palette } from 'lucide-react';
-import { PROFILE } from '../data/portfolioData';
+import { CERTIFICATES, PROFILE, PROJECTS } from '../data/portfolioData';
 import { AnimatedCounter } from './AnimatedCounter';
 import { Magnetic } from './Magnetic';
 import { ScrambleText } from './ScrambleText';
@@ -198,45 +198,64 @@ export function HeroScene({
             </button>
           </div>
 
-          <div className="space-y-1">
-            <div className="overflow-hidden">
-              <motion.h1
-                data-assemble="hero-h1"
-                initial={isAssembling ? false : { y: '100%' }}
-                animate={{ y: '0%' }}
-                transition={{ duration: 0.55, delay: 0.06, ease: PRIMARY_EASE }}
-                className="font-display text-4xl sm:text-6xl font-bold tracking-[-0.03em] text-[var(--text-primary)] leading-[1.05] inline-block"
-              >
-                Upadesh
-              </motion.h1>
-            </div>
-            <div className="overflow-hidden">
-              <motion.p
-                data-assemble="hero-h2"
-                initial={isAssembling ? false : { y: '100%' }}
-                animate={{ y: '0%' }}
-                transition={{ duration: 0.55, delay: 0.14, ease: PRIMARY_EASE }}
-                className="font-display text-4xl sm:text-6xl font-bold tracking-[-0.03em] text-[var(--text-primary)] leading-[1.05] inline-block"
-              >
-                Janjal<span className="text-[var(--accent-primary)]">.</span>
-              </motion.p>
+          <div className="space-y-2">
+            <div className="space-y-0.5">
+              <div className="overflow-hidden">
+                <motion.h1
+                  data-assemble="hero-h1"
+                  initial={isAssembling ? false : { y: '100%' }}
+                  animate={{ y: '0%' }}
+                  transition={{ duration: 0.55, delay: 0.06, ease: PRIMARY_EASE }}
+                  className="font-display text-4xl sm:text-6xl font-bold tracking-[-0.03em] text-[var(--text-primary)] leading-[1.03] inline-block"
+                >
+                  Upadesh
+                </motion.h1>
+              </div>
+              <div className="overflow-hidden">
+                <motion.p
+                  data-assemble="hero-h2"
+                  initial={isAssembling ? false : { y: '100%' }}
+                  animate={{ y: '0%' }}
+                  transition={{ duration: 0.55, delay: 0.14, ease: PRIMARY_EASE }}
+                  className="font-display text-4xl sm:text-6xl font-bold tracking-[-0.03em] text-[var(--text-primary)] leading-[1.03] inline-block"
+                >
+                  Janjal<span className="text-[var(--accent-primary)]">.</span>
+                </motion.p>
+              </div>
             </div>
 
+            {/* Persistent primary role subtitle (remains readable while focus domains rotate) */}
+            <motion.div
+              initial={isAssembling ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, delay: 0.22, ease: PRIMARY_EASE }}
+              className="pt-2 space-y-0.5"
+            >
+              <p className="font-display text-lg sm:text-xl font-semibold text-[var(--text-primary)] tracking-[-0.015em] leading-[1.3]">
+                AI &amp; Data Science Engineering Student
+              </p>
+              <p className="text-sm sm:text-base font-medium text-[var(--accent-primary)] leading-[1.4]">
+                Focused on AI/ML &amp; Full-Stack Development
+              </p>
+            </motion.div>
+
+            {/* Supporting rotating technical domains */}
             <motion.div
               data-assemble="hero-focus"
-              initial={isAssembling ? false : { opacity: 0, y: 14 }}
+              initial={isAssembling ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.28, ease: PRIMARY_EASE }}
-              className="pt-3 flex flex-wrap items-center gap-2 text-base sm:text-lg font-medium text-[var(--text-primary)] min-h-[2rem]"
+              transition={{ duration: 0.45, delay: 0.28, ease: PRIMARY_EASE }}
+              aria-live="off"
+              className="pt-1 flex flex-wrap items-center gap-2 text-xs sm:text-sm font-medium text-[var(--text-muted)] min-h-[1.75rem]"
             >
-              <span className="text-[var(--text-muted)]">Focus /</span>
+              <span className="font-mono uppercase tracking-wider text-[11px]">Focus /</span>
               <AnimatePresence mode="wait">
                 <motion.span
                   key={ROTATING_DOMAINS[domainIndex]}
-                  initial={{ opacity: 0, y: 8 }}
+                  initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.24, ease: PRIMARY_EASE }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.22, ease: PRIMARY_EASE }}
                   className="font-mono text-[var(--accent-ai)]"
                 >
                   {ROTATING_DOMAINS[domainIndex]}
@@ -265,10 +284,10 @@ export function HeroScene({
             <Magnetic>
               <a
                 data-assemble="cta-primary"
-                href="#abilities"
+                href="#projects"
                 onMouseEnter={handleDirectionalEnter}
                 onMouseLeave={() => setBtnOrigin((prev) => ({ ...prev, hovered: false }))}
-                className="relative overflow-hidden inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[var(--accent-primary)] text-white font-semibold text-sm transition-colors hover:bg-[var(--accent-primary-hover)]"
+                className="relative overflow-hidden ui-btn-primary px-5 py-3 text-sm"
               >
                 <span
                   style={{
@@ -280,32 +299,34 @@ export function HeroScene({
                   }}
                   className="pointer-events-none absolute w-24 h-24 rounded-full bg-white/20 transition-transform duration-400 ease-out"
                 />
-                <span className="relative z-10">Explore Abilities</span>
+                <span className="relative z-10 inline-flex items-center gap-2">
+                  Selected Work
+                  <ArrowDown className="w-4 h-4" />
+                </span>
               </a>
             </Magnetic>
 
             <Magnetic>
               <a
                 data-assemble="cta-secondary"
-                href="#projects"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl liquid-glass-pill text-[var(--text-primary)] font-semibold text-sm hover:border-[var(--accent-primary)] transition-colors"
+                href={PROFILE.resumeUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="group inline-flex items-center gap-2 px-5 py-3 rounded-xl liquid-glass-pill text-[var(--text-primary)] font-semibold text-sm hover:border-[var(--accent-primary)] transition-colors"
               >
-                Selected Work
-                <ArrowDown className="w-4 h-4 text-[var(--accent-primary)]" />
+                <FileText className="w-4 h-4 text-[var(--accent-primary)]" />
+                Resume
+                <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-[2px] group-hover:-translate-y-[2px]" />
               </a>
             </Magnetic>
 
             <Magnetic>
               <a
                 data-assemble="cta-ghost"
-                href={PROFILE.resumeUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="group inline-flex items-center gap-1.5 px-3 py-3 text-sm font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+                href="#abilities"
+                className="inline-flex items-center gap-1.5 px-3 py-3 text-sm font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
               >
-                <FileText className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-                Resume
-                <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-[2px] group-hover:-translate-y-[2px]" />
+                Explore Abilities
               </a>
             </Magnetic>
 
@@ -314,7 +335,7 @@ export function HeroScene({
                 href={PROFILE.github}
                 target="_blank"
                 rel="noreferrer"
-                className="group inline-flex items-center gap-1 px-3 py-3 text-sm font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+                className="group inline-flex items-center gap-1 px-2.5 py-3 text-sm font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
               >
                 GitHub
                 <ArrowUpRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-[3px] group-hover:-translate-y-[3px]" />
@@ -331,26 +352,26 @@ export function HeroScene({
           >
             <div>
               <p className="font-display text-2xl font-bold text-[var(--text-primary)]">
-                <AnimatedCounter value={10} suffix="+" />
+                <AnimatedCounter value={PROJECTS.length} />
               </p>
-              <p className="text-[11px] font-mono text-[var(--text-muted)]">Projects</p>
+              <p className="text-[11px] font-mono text-[var(--text-muted)]">Listed Projects</p>
             </div>
             <div>
               <p className="font-display text-2xl font-bold text-[var(--status-success)]">
-                <AnimatedCounter value={9.26} decimals={2} />
+                <AnimatedCounter value={Number(PROFILE.education.cgpa)} decimals={2} />
               </p>
               <p className="text-[11px] font-mono text-[var(--text-muted)]">CGPA (Sem 7)</p>
             </div>
             <div>
               <p className="font-display text-2xl font-bold text-[var(--accent-ai)]">
-                <AnimatedCounter value={3} />
+                <AnimatedCounter value={CERTIFICATES.length} />
               </p>
-              <p className="text-[11px] font-mono text-[var(--text-muted)]">Verified Certs</p>
+              <p className="text-[11px] font-mono text-[var(--text-muted)]">Certificates</p>
             </div>
           </motion.div>
         </div>
 
-        {/* Right: Large, Boxless Portrait with Scroll Parallax Depth */}
+        {/* Right: Large, Boxless Portrait with Head-and-Shoulders Safe Framing */}
         <motion.div
           initial={isAssembling ? false : { clipPath: 'inset(8% 8% 8% 8%)', opacity: 0 }}
           animate={{ clipPath: 'inset(0% 0% 0% 0%)', opacity: 1 }}
@@ -360,7 +381,7 @@ export function HeroScene({
         >
           <div
             data-assemble="hero-portrait"
-            className="relative w-full max-w-[460px] lg:max-w-[520px] h-[440px] sm:h-[560px] lg:h-[620px] select-none"
+            className="relative w-full max-w-[440px] lg:max-w-[500px] aspect-[3/4] max-h-[620px] select-none"
             style={{
               WebkitMaskImage:
                 'radial-gradient(ellipse 68% 82% at 50% 44%, rgba(0,0,0,1) 46%, rgba(0,0,0,0.6) 70%, rgba(0,0,0,0) 96%)',
@@ -370,12 +391,12 @@ export function HeroScene({
           >
             <img
               src={PROFILE.portraitImage}
-              alt={PROFILE.name}
+              alt="Portrait of Upadesh Gajanan Janjal, final-year AI & Data Science engineering student"
               width={960}
               height={1419}
               fetchPriority="high"
               decoding="async"
-              className="w-full h-full object-cover object-[50%_18%] scale-[1.02]"
+              className="w-full h-full object-cover object-top scale-[1.02]"
             />
             <div
               className={`pointer-events-none absolute inset-0 ${
