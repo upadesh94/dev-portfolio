@@ -15,6 +15,9 @@ import {
   LayoutGrid,
   List,
   ArrowUpRight,
+  ArrowRight,
+  GitBranch,
+  AlertCircle,
 } from 'lucide-react';
 import { PROJECTS, ProjectItem } from '../data/portfolioData';
 import { ScrambleText } from './ScrambleText';
@@ -105,20 +108,24 @@ function SpotlightProjectCard({ project, index, onSelect }: SpotlightCardProps) 
       />
 
       <div className="relative z-10 space-y-4">
-        <div className="flex items-center justify-between gap-3 font-mono text-[11px]">
-          <span className={`px-2 py-0.5 rounded-md border ${STATUS_CLASSES[project.status]}`}>
-            {project.status}
-          </span>
-          <span style={{ color: domainColor }} className="font-medium">
+        <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className={`px-2 py-0.5 rounded-md border shrink-0 ${STATUS_CLASSES[project.status]}`}>
+              {project.status}
+            </span>
+            {project.flagship && (
+              <span className="px-2 py-0.5 rounded-md border border-[var(--accent-primary)]/40 bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] font-semibold shrink-0">
+                Flagship
+              </span>
+            )}
+          </div>
+          <span style={{ color: domainColor }} className="font-medium truncate">
             {project.category}
           </span>
         </div>
 
-        {project.image && (
-          <motion.div
-            layoutId={`project-image-${project.id}`}
-            className="relative h-56 rounded-xl overflow-hidden bg-[var(--bg-subtle)] border border-[var(--border-hairline)] flex items-center justify-center py-3 px-4"
-          >
+        {project.image ? (
+          <div className="relative h-48 rounded-xl overflow-hidden bg-[var(--bg-subtle)] border border-[var(--border-hairline)] flex items-center justify-center py-3 px-4">
             <motion.div
               style={{ y: thumbParallaxY }}
               className="h-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
@@ -130,7 +137,43 @@ function SpotlightProjectCard({ project, index, onSelect }: SpotlightCardProps) 
                 className="h-full"
               />
             </motion.div>
-          </motion.div>
+          </div>
+        ) : (
+          <div className="relative h-48 rounded-xl overflow-hidden bg-[var(--bg-subtle)] border border-[var(--border-hairline)] p-4 flex flex-col justify-between">
+            <div className="pointer-events-none absolute inset-0 bg-grid-pattern opacity-70" />
+            <div className="relative z-10 flex items-center justify-between text-[11px] font-mono">
+              <span className="inline-flex items-center gap-1.5 text-[var(--text-muted)]">
+                <GitBranch className="w-3.5 h-3.5" style={{ color: domainColor }} />
+                System Pipeline
+              </span>
+              <span style={{ color: domainColor }} className="font-medium">
+                {project.caseStudy?.architecture.length ?? 0} stages
+              </span>
+            </div>
+
+            <div className="relative z-10 grid grid-cols-2 gap-2 my-auto py-2">
+              {(project.caseStudy?.architecture ?? project.technologies.slice(0, 4)).map((step, i) => (
+                <div
+                  key={step}
+                  className="px-2.5 py-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)]/90 flex items-center gap-2 min-w-0"
+                >
+                  <span
+                    className="font-mono text-[11px] font-bold shrink-0"
+                    style={{ color: domainColor }}
+                  >
+                    0{i + 1}
+                  </span>
+                  <span className="text-[11px] font-mono text-[var(--text-primary)] truncate">
+                    {step}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <p className="relative z-10 text-[11px] font-mono text-[var(--text-muted)]">
+              Architecture overview · Click for case study
+            </p>
+          </div>
         )}
 
         <div>
@@ -164,7 +207,9 @@ function SpotlightProjectCard({ project, index, onSelect }: SpotlightCardProps) 
         </div>
 
         <div className="pt-3 border-t border-[var(--border-hairline)] flex items-center justify-between text-xs font-mono">
-          <span className="text-[var(--accent-primary)] font-medium">Details →</span>
+          <span className="text-[var(--accent-primary)] font-medium">
+            {project.flagship ? 'Case Study →' : 'Details →'}
+          </span>
           {project.repoUrl && (
             <a
               href={project.repoUrl}
@@ -343,9 +388,16 @@ export function ProjectsSection() {
                       {String(idx + 1).padStart(2, '0')}
                     </span>
                     <div>
-                      <h3 className="font-display text-lg font-semibold text-[var(--text-primary)]">
-                        {project.title}
-                      </h3>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="font-display text-lg font-semibold text-[var(--text-primary)]">
+                          {project.title}
+                        </h3>
+                        {project.flagship && (
+                          <span className="px-2 py-0.5 rounded-md border border-[var(--accent-primary)]/40 bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] text-[11px] font-mono font-semibold">
+                            Flagship
+                          </span>
+                        )}
+                      </div>
                       <p className="text-xs font-mono text-[var(--text-muted)] line-clamp-1">
                         {project.technologies.slice(0, 4).join(' · ')}
                       </p>
@@ -386,16 +438,23 @@ export function ProjectsSection() {
               transition={{ type: 'spring', stiffness: 400, damping: 35, mass: 1 }}
               onClick={(e) => e.stopPropagation()}
               className={`w-full ${
-                activeProject.image ? 'max-w-4xl' : 'max-w-2xl'
+                activeProject.image ? 'max-w-4xl' : 'max-w-3xl'
               } bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-2xl p-6 sm:p-8 max-h-[90vh] overflow-y-auto`}
             >
               <div className="flex items-start justify-between gap-4 mb-6 pb-4 border-b border-[var(--border-hairline)]">
                 <div>
-                  <span
-                    className={`inline-block px-2.5 py-0.5 rounded-md border text-[11px] font-mono mb-2 ${STATUS_CLASSES[activeProject.status]}`}
-                  >
-                    {activeProject.status} · {activeProject.category}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2 mb-2">
+                    <span
+                      className={`inline-block px-2.5 py-0.5 rounded-md border text-[11px] font-mono ${STATUS_CLASSES[activeProject.status]}`}
+                    >
+                      {activeProject.status} · {activeProject.category}
+                    </span>
+                    {activeProject.flagship && (
+                      <span className="inline-block px-2.5 py-0.5 rounded-md border border-[var(--accent-primary)]/40 bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] text-[11px] font-mono font-semibold">
+                        Flagship Case Study
+                      </span>
+                    )}
+                  </div>
                   <h3 className="font-display text-2xl font-bold text-[var(--text-primary)]">
                     {activeProject.title}
                   </h3>
@@ -421,25 +480,63 @@ export function ProjectsSection() {
                 }`}
               >
                 {activeProject.image && (
-                  <motion.div
-                    layoutId={`project-image-${activeProject.id}`}
-                    className="md:col-span-5 flex justify-center"
-                  >
+                  <div className="md:col-span-5 flex justify-center">
                     <PhoneMockup678
                       src={activeProject.image}
                       alt={activeProject.title}
                       size="md"
                     />
-                  </motion.div>
+                  </div>
                 )}
 
-                <div className={activeProject.image ? 'md:col-span-7' : ''}>
-                  <p className="text-[var(--text-secondary)] text-sm sm:text-base max-w-prose leading-[1.6] mb-6">
+                <div className={activeProject.image ? 'md:col-span-7 space-y-5' : 'space-y-5'}>
+                  <p className="text-[var(--text-secondary)] text-sm sm:text-base max-w-prose leading-[1.6]">
                     {activeProject.summary}
                   </p>
 
-                  <div className="mb-6">
-                    <h4 className="font-mono text-xs uppercase tracking-wider text-[var(--text-muted)] mb-3">
+                  {activeProject.caseStudy && (
+                    <>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 p-3.5 space-y-1.5">
+                          <h4 className="font-mono text-[11px] uppercase tracking-wider text-[var(--accent-primary)] font-semibold">
+                            Problem
+                          </h4>
+                          <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-[1.55]">
+                            {activeProject.caseStudy.problem}
+                          </p>
+                        </div>
+                        <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 p-3.5 space-y-1.5">
+                          <h4 className="font-mono text-[11px] uppercase tracking-wider text-[var(--status-success)] font-semibold">
+                            Solution
+                          </h4>
+                          <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-[1.55]">
+                            {activeProject.caseStudy.solution}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div>
+                        <h4 className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-2.5">
+                          Architecture / Data Flow
+                        </h4>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {activeProject.caseStudy.architecture.map((node, idx, arr) => (
+                            <div key={node} className="inline-flex items-center gap-2">
+                              <span className="px-2.5 py-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-xs font-mono text-[var(--text-primary)]">
+                                {node}
+                              </span>
+                              {idx < arr.length - 1 && (
+                                <ArrowRight className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  <div>
+                    <h4 className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-2.5">
                       Key Highlights
                     </h4>
                     <ul className="space-y-2">
@@ -455,8 +552,39 @@ export function ProjectsSection() {
                     </ul>
                   </div>
 
-                  <div className="mb-6">
-                    <h4 className="font-mono text-xs uppercase tracking-wider text-[var(--text-muted)] mb-3">
+                  {activeProject.caseStudy?.decisions && activeProject.caseStudy.decisions.length > 0 && (
+                    <div>
+                      <h4 className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-2">
+                        Engineering Decisions
+                      </h4>
+                      <ul className="space-y-1.5 text-xs sm:text-sm text-[var(--text-secondary)] list-disc list-inside">
+                        {activeProject.caseStudy.decisions.map((d) => (
+                          <li key={d}>{d}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {activeProject.caseStudy && (
+                    <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/50 p-3.5 space-y-2">
+                      <p className="text-xs text-[var(--text-secondary)] leading-[1.55]">
+                        <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-primary)] font-semibold mr-2">
+                          Scope / Status:
+                        </span>
+                        {activeProject.caseStudy.resultsOrScope}
+                      </p>
+                      <p className="flex items-start gap-2 text-xs text-[var(--text-muted)] leading-[1.55]">
+                        <AlertCircle className="w-3.5 h-3.5 text-[var(--accent-iot)] shrink-0 mt-0.5" />
+                        <span>
+                          <span className="font-semibold text-[var(--text-primary)]">Limitations: </span>
+                          {activeProject.caseStudy.limitations}
+                        </span>
+                      </p>
+                    </div>
+                  )}
+
+                  <div>
+                    <h4 className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-2.5">
                       Stack
                     </h4>
                     <div className="flex flex-wrap gap-2">
@@ -472,7 +600,7 @@ export function ProjectsSection() {
                   </div>
 
                   {activeProject.note && (
-                    <p className="text-xs text-[var(--text-muted)] border-l-2 border-[var(--accent-primary)] pl-3 mb-5">
+                    <p className="text-xs text-[var(--text-muted)] border-l-2 border-[var(--accent-primary)] pl-3">
                       {activeProject.note}
                     </p>
                   )}
@@ -482,7 +610,7 @@ export function ProjectsSection() {
                       href={activeProject.repoUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--accent-primary)] text-white font-semibold text-sm hover:bg-[var(--accent-primary-hover)] transition-colors"
+                      className="ui-btn-primary px-5 py-2.5 text-sm"
                     >
                       GitHub Repository <ExternalLink className="w-4 h-4" />
                     </a>

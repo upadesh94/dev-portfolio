@@ -16,6 +16,16 @@ export interface AbilityPillar {
   }[];
 }
 
+export interface ProjectCaseStudy {
+  problem: string;
+  solution: string;
+  architecture: string[];
+  contribution?: string;
+  decisions?: string[];
+  resultsOrScope: string;
+  limitations: string;
+}
+
 export interface ProjectItem {
   id: string;
   title: string;
@@ -30,6 +40,8 @@ export interface ProjectItem {
   repoUrl?: string;
   note?: string;
   featured?: boolean;
+  flagship?: boolean;
+  caseStudy?: ProjectCaseStudy;
 }
 
 export interface CertificateItem {
@@ -200,6 +212,7 @@ export const PROJECTS: ProjectItem[] = [
     tags: ['ESP32', 'IoT', 'Android', 'Web Control'],
     status: 'Implemented',
     featured: true,
+    flagship: true,
     image: '/images/projects/home-automation.webp',
     summary:
       'Smart-home automation built around an ESP32 controller integrating four-channel relay switching, DHT11 temperature/humidity sensing, LCD feedback, and dual web + Android interfaces.',
@@ -212,6 +225,116 @@ export const PROJECTS: ProjectItem[] = [
     technologies: ['ESP32', 'Embedded C/C++', 'Wi-Fi', 'DHT11', 'LCD', 'Android', 'Firebase'],
     repoUrl: 'https://github.com/upadesh94/HomeAutomation',
     note: 'Core local relay, sensor, web, and Android control implemented; remote cloud/voice control in exploration.',
+    caseStudy: {
+      problem:
+        'Standard home appliances lack affordable local monitoring and unified switching across both physical panels, web browsers, and mobile phones.',
+      solution:
+        'Built an ESP32 microcontroller node wired to a 4-channel relay module, DHT11 sensor, and LCD display with local Wi-Fi web control and a companion Android app.',
+      architecture: ['DHT11 Sensor', 'ESP32 Controller', '4-Ch Relay / LCD', 'Wi-Fi Web & Android'],
+      decisions: [
+        'Prioritized local Wi-Fi control first so core switching works independently of external cloud availability.',
+        'Paired an onboard LCD readout with the app UI for immediate hardware status feedback.',
+      ],
+      resultsOrScope:
+        'Core local relay switching, temperature/humidity reading, LCD display, web interface, and Android app integration are implemented.',
+      limitations:
+        'Remote cloud sync (Firebase) and voice-assistant integration remain in exploration and are not claimed as completed.',
+    },
+  },
+  {
+    id: 'chaosguard',
+    title: 'ChaosGuard',
+    subtitle: 'SIH 2026 Project Direction',
+    category: 'Web & Full-Stack',
+    tags: ['Reliability', 'DevOps', 'FastAPI', 'Gemini'],
+    status: 'Prototype',
+    featured: true,
+    flagship: true,
+    summary:
+      'Smart India Hackathon 2026 prototype focused on resilience testing through controlled chaos scenarios, load generation, and observability dashboards.',
+    highlights: [
+      'Interactive React + Vite dashboard paired with a FastAPI control plane',
+      'Containerized test orchestration using Docker Compose',
+      'Load simulation with k6, metrics via Prometheus, and AI-assisted insights via Gemini',
+    ],
+    technologies: ['React', 'Vite', 'FastAPI', 'Docker Compose', 'k6', 'Prometheus', 'Gemini'],
+    caseStudy: {
+      problem:
+        'Services often look healthy under normal load while hiding failure modes that surface only during latency spikes, crashes, or heavy traffic.',
+      solution:
+        'Prototyped a controlled resilience-testing workflow combining a React + Vite dashboard, FastAPI backend, containerized services, k6 load tests, Prometheus metrics, and Gemini-assisted analysis.',
+      architecture: ['React + Vite UI', 'FastAPI API', 'Docker + k6 Load', 'Prometheus + Gemini'],
+      decisions: [
+        'Separated UI orchestration from the FastAPI control layer to keep experiment execution modular.',
+        'Used Docker Compose to run reproducible local test scenarios alongside Prometheus telemetry.',
+      ],
+      resultsOrScope:
+        'Hackathon prototype exploring end-to-end failure scenario execution and metric observation.',
+      limitations:
+        'Prototype stage — not a production-deployed platform; public repository link, benchmark metrics, and individual role breakdown pending confirmation.',
+    },
+  },
+  {
+    id: 'school-office-automation',
+    title: 'School Office Automation System',
+    subtitle: 'Sponsored Academic Project',
+    category: 'Web & Full-Stack',
+    tags: ['Web App', 'EdTech', 'Administration'],
+    status: 'Academic Project',
+    featured: true,
+    flagship: true,
+    summary:
+      'Sponsored academic project for Tuljabhavani Madhyamik Vidyalaya (Vasusaigaon) aimed at digitizing bonafide and transfer certificate workflows.',
+    highlights: [
+      'Streamlines manual paper-based certificate issuance and record lookup',
+      'Designed with simplicity and reliability for a rural school office environment',
+    ],
+    technologies: ['Web Development', 'Database Design', 'Authentication'],
+    caseStudy: {
+      problem:
+        'Rural school offices frequently process bonafide and transfer certificates manually, creating repetitive paperwork and slower record lookup.',
+      solution:
+        'Scoped a straightforward web workflow to digitize certificate generation and administrative record management tailored for school office staff.',
+      architecture: ['Staff Intake Form', 'Auth & Validation', 'Structured Records', 'Certificate Output'],
+      decisions: [
+        'Kept navigation and data entry deliberately simple for non-technical administrative workflows.',
+      ],
+      resultsOrScope:
+        'Sponsored academic project context with Tuljabhavani Madhyamik Vidyalaya (Vasusaigaon, Tal. Gangapur).',
+      limitations:
+        'No real student/staff records or school logos are published; final confirmed stack, screenshots (with redacted/fictional data), and live deployment status are pending approval.',
+    },
+  },
+  {
+    id: 'pashu-mitra',
+    title: 'Pashu Mitra',
+    subtitle: 'PS25004 Vision Classification',
+    category: 'AI & Data',
+    tags: ['Computer Vision', 'PyTorch', 'YOLOv8m'],
+    status: 'Prototype',
+    featured: true,
+    flagship: true,
+    summary:
+      'Earlier computer-vision project direction tackling 41-class image classification paired with mobile client experimentation.',
+    highlights: [
+      '41-class image classification exploration with YOLOv8m and PyTorch',
+      'Flask inference backend connected with Expo / React Native and Firebase',
+    ],
+    technologies: ['PyTorch', 'YOLOv8m', 'Flask', 'React Native / Expo', 'Firebase'],
+    caseStudy: {
+      problem:
+        'Identifying fine-grained categories across 41 classes manually requires domain expertise that is not always available on mobile devices in the field.',
+      solution:
+        'Built a vision-model prototype using PyTorch and YOLOv8m served via a Flask inference endpoint and paired with an Expo / React Native and Firebase client direction.',
+      architecture: ['Expo Mobile Client', 'Flask API', 'PyTorch / YOLOv8m', '41-Class Prediction'],
+      decisions: [
+        'Decoupled model inference into a Flask backend to keep the mobile client lightweight.',
+      ],
+      resultsOrScope:
+        'Earlier PS25004 computer-vision and mobile client prototype exploring a 41-class workflow.',
+      limitations:
+        'Verified test-set evaluation metrics, sample prediction captures, and public repository URL are pending before making accuracy claims.',
+    },
   },
   {
     id: 'quizmaster',
@@ -230,6 +353,71 @@ export const PROJECTS: ProjectItem[] = [
       'Teacher dashboard featuring weekly insights and leaderboards',
     ],
     technologies: ['Expo', 'React Native', 'React Native Web', 'TypeScript', 'Firebase Auth', 'Firestore', 'Redux Toolkit'],
+    caseStudy: {
+      problem:
+        'Schools using budget phones need lightweight, reliable quiz tracking without heavy web portals or complex onboarding.',
+      solution:
+        'Cross-platform Expo / React Native (plus web) app backed by Firebase Auth and Firestore with separate student quiz and teacher tracking workflows.',
+      architecture: ['Expo / RN Web UI', 'Redux Toolkit', 'Firebase Auth', 'Cloud Firestore'],
+      resultsOrScope:
+        'Active development build covering UI screens, teacher/student account direction, chapter-wise quizzes, and performance insights.',
+      limitations:
+        'Still in development; deployed URL and public repository link are not yet published.',
+    },
+  },
+  {
+    id: 'gaai-rag',
+    title: 'GAAI RAG Model',
+    category: 'AI & Data',
+    tags: ['Generative AI', 'RAG', 'LLMs', 'Python'],
+    status: 'Active Exploration',
+    featured: true,
+    summary:
+      'Retrieval-Augmented Generation pipeline exploring how language models pair semantic information retrieval with external knowledge sources for grounded, context-aware answers.',
+    highlights: [
+      'Document ingestion and chunking workflow for external knowledge bases',
+      'Embedding-based retrieval feeding context into LLM prompts',
+      'Focused on reducing hallucinations with source-grounded responses',
+    ],
+    technologies: ['Python', 'RAG', 'LLMs', 'Embeddings', 'Vector Retrieval'],
+    repoUrl: 'https://github.com/upadesh94/GAAI_RAG_Model',
+    caseStudy: {
+      problem:
+        'Standalone LLMs can hallucinate facts or miss domain-specific context that resides outside their training data.',
+      solution:
+        'Explored a RAG workflow pairing document chunking, embedding-based retrieval, and prompt augmentation so responses remain grounded in supplied context.',
+      architecture: ['Knowledge Docs', 'Chunk & Embed', 'Vector Retrieval', 'Grounded LLM'],
+      resultsOrScope:
+        'Active AI exploration with source repository published on GitHub.',
+      limitations:
+        'Formal evaluation metrics, final embedding/vector DB selection notes, and live demo are pending verification against repository code.',
+    },
+  },
+  {
+    id: 'fake-job-detection',
+    title: 'Fake Job Posting Detection',
+    category: 'AI & Data',
+    tags: ['Machine Learning', 'NLP', 'Classification'],
+    status: 'Academic Project',
+    summary:
+      'Academic ML pipeline investigating fraudulent job advertisement detection across ~17,880 records and 18 structured & textual features.',
+    highlights: [
+      'Text preprocessing and TF-IDF feature extraction on job descriptions',
+      'Structured salary parsing and exploratory data analysis',
+      'Class-imbalance handling and sampling strategies for fraud classification',
+    ],
+    technologies: ['Python', 'NLP', 'TF-IDF', 'Scikit-learn', 'Pandas'],
+    caseStudy: {
+      problem:
+        'Fraudulent job listings mix misleading free text with sparse metadata and severe class imbalance, making manual screening difficult.',
+      solution:
+        'Explored text preprocessing, TF-IDF vectorization, salary parsing, and class-imbalance sampling on the fake_job_postings.csv dataset (~17,880 rows, 18 columns).',
+      architecture: ['CSV (~17,880 rows)', 'EDA & TF-IDF', 'Imbalance Sampling', 'Fraud Classifier'],
+      resultsOrScope:
+        'Academic NLP/ML exploration covering data preparation, feature engineering, and classification strategy.',
+      limitations:
+        'Final validation metrics and repository link are intentionally omitted until verified against the final evaluation notebook.',
+    },
   },
   {
     id: 'linkora',
@@ -249,6 +437,17 @@ export const PROJECTS: ProjectItem[] = [
     ],
     technologies: ['Android', 'Java / Kotlin', 'Bluetooth', 'Wi-Fi Direct', 'Encryption Concepts'],
     repoUrl: 'https://github.com/upadesh94/Linkora',
+    caseStudy: {
+      problem:
+        'Local messaging fails completely in low-connectivity or zero-internet environments such as campuses, rural zones, or outages.',
+      solution:
+        'Designed an offline-first Android concept using Bluetooth/Wi-Fi peer discovery with planned multi-hop forwarding and encryption exploration.',
+      architecture: ['Peer Discovery', 'Bluetooth / Wi-Fi', 'Local Identity', 'Planned E2E Hop'],
+      resultsOrScope:
+        'Published concept repository exploring peer-to-peer UI and offline networking direction.',
+      limitations:
+        'Concept stage — multi-hop forwarding and end-to-end encryption are planned/experimental and not presented as finished security guarantees.',
+    },
   },
   {
     id: 'dineloop',
@@ -266,6 +465,17 @@ export const PROJECTS: ProjectItem[] = [
       'Selected Kotlin Multiplatform (KMP) as the mobile engineering direction',
     ],
     technologies: ['Kotlin Multiplatform (KMP)', 'Mobile UI', 'Web Architecture'],
+    caseStudy: {
+      problem:
+        'Dine-in group ordering often creates slow table service, fragmented bills, and outdated printed menus.',
+      solution:
+        'Product concept uniting QR/NFC menus, collaborative table carts, order status, and loyalty rewards with Kotlin Multiplatform as the target mobile direction.',
+      architecture: ['QR / NFC Scan', 'Shared Table Cart', 'Staff Workflow', 'Order Status'],
+      resultsOrScope:
+        'Product UI and architecture direction exploring KMP-based mobile development.',
+      limitations:
+        'Concept stage — no production backend or live restaurant deployment is claimed.',
+    },
   },
   {
     id: 'farmer-nursery',
@@ -282,85 +492,17 @@ export const PROJECTS: ProjectItem[] = [
       'AI-assisted crop suitability and fertilizer recommendations',
     ],
     technologies: ['Firebase', 'Location Services', 'AI / ML', 'IoT Concepts'],
-  },
-  {
-    id: 'gaai-rag',
-    title: 'GAAI RAG Model',
-    category: 'AI & Data',
-    tags: ['Generative AI', 'RAG', 'LLMs', 'Python'],
-    status: 'Active Exploration',
-    featured: true,
-    summary:
-      'Retrieval-Augmented Generation pipeline exploring how language models pair semantic information retrieval with external knowledge sources for grounded, context-aware answers.',
-    highlights: [
-      'Document ingestion and chunking workflow for external knowledge bases',
-      'Embedding-based retrieval feeding context into LLM prompts',
-      'Focused on reducing hallucinations with source-grounded responses',
-    ],
-    technologies: ['Python', 'RAG', 'LLMs', 'Embeddings', 'Vector Retrieval'],
-    repoUrl: 'https://github.com/upadesh94/GAAI_RAG_Model',
-  },
-  {
-    id: 'chaosguard',
-    title: 'ChaosGuard',
-    subtitle: 'SIH 2026 Project Direction',
-    category: 'Web & Full-Stack',
-    tags: ['Reliability', 'DevOps', 'FastAPI', 'Gemini'],
-    status: 'Prototype',
-    featured: true,
-    summary:
-      'Smart India Hackathon 2026 prototype focused on resilience testing through controlled chaos scenarios, load generation, and observability dashboards.',
-    highlights: [
-      'Interactive React + Vite dashboard paired with a FastAPI control plane',
-      'Containerized test orchestration using Docker Compose',
-      'Load simulation with k6, metrics via Prometheus, and AI-assisted insights via Gemini',
-    ],
-    technologies: ['React', 'Vite', 'FastAPI', 'Docker Compose', 'k6', 'Prometheus', 'Gemini'],
-  },
-  {
-    id: 'fake-job-detection',
-    title: 'Fake Job Posting Detection',
-    category: 'AI & Data',
-    tags: ['Machine Learning', 'NLP', 'Classification'],
-    status: 'Academic Project',
-    summary:
-      'Academic ML pipeline investigating fraudulent job advertisement detection across ~17,880 records and 18 structured & textual features.',
-    highlights: [
-      'Text preprocessing and TF-IDF feature extraction on job descriptions',
-      'Structured salary parsing and exploratory data analysis',
-      'Class-imbalance handling and sampling strategies for fraud classification',
-    ],
-    technologies: ['Python', 'NLP', 'TF-IDF', 'Scikit-learn', 'Pandas'],
-  },
-  {
-    id: 'school-office-automation',
-    title: 'School Office Automation System',
-    subtitle: 'Sponsored Academic Project',
-    category: 'Web & Full-Stack',
-    tags: ['Web App', 'EdTech', 'Administration'],
-    status: 'Academic Project',
-    summary:
-      'Sponsored academic project for Tuljabhavani Madhyamik Vidyalaya (Vasusaigaon) aimed at digitizing bonafide and transfer certificate workflows.',
-    highlights: [
-      'Streamlines manual paper-based certificate issuance and record lookup',
-      'Designed with simplicity and reliability for a rural school office environment',
-    ],
-    technologies: ['Web Development', 'Database Design', 'Authentication'],
-  },
-  {
-    id: 'pashu-mitra',
-    title: 'Pashu Mitra',
-    subtitle: 'PS25004 Vision Classification',
-    category: 'AI & Data',
-    tags: ['Computer Vision', 'PyTorch', 'YOLOv8m'],
-    status: 'Prototype',
-    summary:
-      'Earlier computer-vision project direction tackling 41-class image classification paired with mobile client experimentation.',
-    highlights: [
-      '41-class image classification exploration with YOLOv8m and PyTorch',
-      'Flask inference backend connected with Expo / React Native and Firebase',
-    ],
-    technologies: ['PyTorch', 'YOLOv8m', 'Flask', 'React Native / Expo', 'Firebase'],
+    caseStudy: {
+      problem:
+        'Farmers often struggle to discover nearby certified seedlings in season or get timely localized crop-disease alerts.',
+      solution:
+        'Concept combining location-aware nursery discovery, pre-ordering flows, community alerts, and planned AI-assisted crop guidance.',
+      architecture: ['Location Search', 'Seedling Pre-Order', 'Disease Alerts', 'AI Guidance'],
+      resultsOrScope:
+        'Academic concept with UI mockups and product flow definition.',
+      limitations:
+        'Concept stage — live marketplace transactions and trained advisory models are not deployed.',
+    },
   },
 ];
 
